@@ -1247,6 +1247,19 @@ fn expand_merge_into(
             out.extend(pairs);
             Some(())
         }
+        YamlValue::Set(members) => {
+            // A set source hands its members over as pairs
+            // with the null value standing behind every
+            // member, charged as a mapping source is
+            // charged, one plus the source's tally.
+            let cost = 1 + source.tally;
+            state.charge(cost)?;
+            *tally += cost;
+            for member in members {
+                out.push((member, YamlValue::Null));
+            }
+            Some(())
+        }
         YamlValue::List(items) => {
             let tallies = source.items?;
             if tallies.len() != items.len() {
@@ -1260,6 +1273,21 @@ fn expand_merge_into(
                         state.charge(cost)?;
                         *tally += cost;
                         sources.push(pairs);
+                    }
+                    YamlValue::Set(members) => {
+                        // A set standing as an item of a list
+                        // source expands by the set arm, its
+                        // members standing as pairs with the
+                        // null value behind every member.
+                        let cost = 1 + item_tally;
+                        state.charge(cost)?;
+                        *tally += cost;
+                        sources.push(
+                            members
+                                .into_iter()
+                                .map(|member| (member, YamlValue::Null))
+                                .collect(),
+                        );
                     }
                     _ => return None,
                 }
