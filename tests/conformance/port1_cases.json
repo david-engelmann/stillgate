@@ -33627,9 +33627,31 @@
     "name": "alias key to an anchored merge key with a set standing as its value",
     "text": "&m <<: {b: 2}\n? *m\n: !!set {c}",
     "expect": {
-     "err": "port refusal"
-    },
-    "port_stated": true
+     "ok": {
+      "t": "obj",
+      "v": [
+       [
+        {
+         "t": "str",
+         "v": "b"
+        },
+        {
+         "t": "int",
+         "v": "2"
+        }
+       ],
+       [
+        {
+         "t": "str",
+         "v": "c"
+        },
+        {
+         "t": "null"
+        }
+       ]
+      ]
+     }
+    }
    },
    {
     "name": "alias key to an anchored merge key merging twice in one mapping",
