@@ -177,7 +177,7 @@ fn test_port26_the_borders_around_a_merged_set_stand() {
     // The omap source cell, its refusal standing moved
     // by PORT27, the slice that takes the seat this
     // border named as standing outside this slice, the
-    // merged reading standing as PORT27-4 restates it.
+    // merged reading standing as PORT27-1 restates it.
     assert_eq!(reads("{<<: !!omap [a: 1]}"), Some("{'a': 1}".to_string()));
     // The pairs source cell, moved by the same slice
     // the same way.
