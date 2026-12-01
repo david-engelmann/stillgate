@@ -103,6 +103,14 @@ fn test_port27_a_merge_source_whose_entry_does_not_stand_as_one_pair_free_of_a_m
     assert_eq!(reads("{<<: !!omap {a: 1}}"), None);
     // The set tagged entry cell.
     assert_eq!(reads("<<: !!omap [!!set {a: null}]\n"), None);
+    // The merge plus plain entry cell, an entry
+    // carrying a merge key beside a plain pair.
+    assert_eq!(reads("{<<: !!omap [{a: 1}, {<<: {x: 1}, b: 2}]}"), None);
+    // The empty entry cell.
+    assert_eq!(reads("{<<: !!omap [{}]}"), None);
+    // The set tagged entry cell in pairs dress, the
+    // same shape standing inside a pairs source.
+    assert_eq!(reads("<<: !!pairs [!!set {a: null}]\n"), None);
 }
 
 // PORT27-2, an omap or pairs value standing as an item
@@ -193,6 +201,13 @@ fn test_port27_the_borders_around_a_merged_omap_or_pairs_value_stand() {
     // value bound and aliased as a plain value.
     assert_eq!(
         reads("a: &p !!omap [{x: 1}]\nb: *p\n"),
+        Some("{'a': [('x', 1)], 'b': [('x', 1)]}".to_string())
+    );
+    // The aliased plain value cell in pairs dress, an
+    // anchored pairs value under the pairs tag bound
+    // and aliased as a plain value.
+    assert_eq!(
+        reads("a: &p !!pairs [{x: 1}]\nb: *p\n"),
         Some("{'a': [('x', 1)], 'b': [('x', 1)]}".to_string())
     );
     // The non mapping entry cell, a source whose entry
