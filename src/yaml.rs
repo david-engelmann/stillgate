@@ -1260,6 +1260,21 @@ fn expand_merge_into(
             }
             Some(())
         }
+        YamlValue::Pairs(entries) => {
+            // A pairs source hands its pairs over in the
+            // reverse of its entry order, the earlier entry
+            // winning a repeated key at the position the
+            // reversed insertion gives it, charged as a
+            // mapping source is charged, one plus the
+            // source's tally.
+            let cost = 1 + source.tally;
+            state.charge(cost)?;
+            *tally += cost;
+            for (key, value) in entries.into_iter().rev() {
+                out.push((key, value));
+            }
+            Some(())
+        }
         YamlValue::List(items) => {
             let tallies = source.items?;
             if tallies.len() != items.len() {
