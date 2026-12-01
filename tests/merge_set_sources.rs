@@ -174,10 +174,14 @@ fn test_port26_the_borders_around_a_merged_set_stand() {
     // The container member cell, a set carrying a
     // container member standing as a source.
     assert_eq!(reads("{<<: !!set {[a]: 1}}"), None);
-    // The omap source cell, standing outside this slice.
-    assert_eq!(reads("{<<: !!omap [a: 1]}"), None);
-    // The pairs source cell, standing outside this slice.
-    assert_eq!(reads("{<<: !!pairs [a: 1]}"), None);
+    // The omap source cell, its refusal standing moved
+    // by PORT27, the slice that takes the seat this
+    // border named as standing outside this slice, the
+    // merged reading standing as PORT27-1 restates it.
+    assert_eq!(reads("{<<: !!omap [a: 1]}"), Some("{'a': 1}".to_string()));
+    // The pairs source cell, moved by the same slice
+    // the same way.
+    assert_eq!(reads("{<<: !!pairs [a: 1]}"), Some("{'a': 1}".to_string()));
 }
 
 // PORT26-5 at the charge, a set source standing charged
