@@ -9,7 +9,12 @@ const BASH: &str = r#"_stillgate() {
     else
         prev=""
     fi
-    if [[ "${cur}" == --*=* ]]; then
+    if [[ "${cur}" == "=" && "${COMP_CWORD}" -ge 1 ]]; then
+        prev="${COMP_WORDS[COMP_CWORD-1]}"
+        cur=""
+    elif [[ "${prev}" == "=" && "${COMP_CWORD}" -ge 2 ]]; then
+        prev="${COMP_WORDS[COMP_CWORD-2]}"
+    elif [[ "${cur}" == --*=* ]]; then
         prev="${cur%%=*}"
         cur="${cur#*=}"
     fi
@@ -95,7 +100,7 @@ const POWERSHELL: &str = r#"Register-ArgumentCompleter -Native -CommandName stil
     if ($previous -and $previous.Extent.Text -in @('--protection', '--history')) {
         Get-ChildItem -Path "$wordToComplete*" -ErrorAction SilentlyContinue |
             ForEach-Object {
-                $val = if ($_.FullName -match '\s') { "'$($_.FullName)'" } else { $_.FullName }
+                $val = if ($_.FullName -match "[\s']") { "'" + ($_.FullName -replace "'", "''") + "'" } else { $_.FullName }
                 [System.Management.Automation.CompletionResult]::new($val, $_.Name, 'ParameterValue', $_.FullName)
             }
         return
@@ -103,7 +108,7 @@ const POWERSHELL: &str = r#"Register-ArgumentCompleter -Native -CommandName stil
     if ($previous -and $previous.Extent.Text -eq '--workflows') {
         Get-ChildItem -Directory -Path "$wordToComplete*" -ErrorAction SilentlyContinue |
             ForEach-Object {
-                $val = if ($_.FullName -match '\s') { "'$($_.FullName)'" } else { $_.FullName }
+                $val = if ($_.FullName -match "[\s']") { "'" + ($_.FullName -replace "'", "''") + "'" } else { $_.FullName }
                 [System.Management.Automation.CompletionResult]::new($val, $_.Name, 'ParameterValue', $_.FullName)
             }
         return

@@ -31,12 +31,14 @@ Stillgate intentionally makes zero network calls and requires zero API tokens. A
 Stillgate accepts all three GitHub REST protection export shapes (`duplicate` JSON object keys at any nesting level are strictly refused)
 
 - **GitHub Branch Rules array (`repos/{owner}/{repo}/rules/branches/{branch}`)** JSON list of active rule objects where `type` equals `"required_status_checks"` and check contexts stand under `parameters.required_status_checks`.
-- **GitHub Repository Ruleset object or list (`repos/{owner}/{repo}/rulesets/{id}`)** Ruleset JSON carrying `enforcement` and `rules` (only rulesets with `enforcement` set to `"active"` or omitted contribute required checks, so `"disabled"` and `"evaluate"` rulesets are ignored).
+- **GitHub Repository Ruleset object or list (`repos/{owner}/{repo}/rulesets/{id}`)** Ruleset JSON carrying `enforcement` and `rules` for rulesets targeting the audited branch (only rulesets and rules with `enforcement` set to `"active"` or omitted contribute required checks, so `"disabled"` and `"evaluate"` entries are ignored, and prefer `rules/branches/{branch}` when a repository also holds rulesets targeting other branches).
 - **Classic Branch Protection (`repos/{owner}/{repo}/branches/{branch}/protection`)** JSON object carrying `required_status_checks.checks` (list of `{"context": "..."}` objects) or legacy `required_status_checks.contexts` (list of context strings).
 
 ```sh
-# Modern GitHub Repository Rulesets export for a branch (paginated)
-gh api --paginate "repos/owner/repo/rules/branches/main" | jq -s 'add' > protection.json
+# Modern GitHub Repository Rulesets export for a branch (paginated, exit-checked)
+gh api --paginate "repos/owner/repo/rules/branches/main" > protection-pages.json
+jq -s 'add' protection-pages.json > protection.json
+rm -f protection-pages.json
 
 # Or classic branch protection export
 gh api "repos/owner/repo/branches/main/protection" > protection.json
@@ -157,7 +159,9 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -eu
-          gh api --paginate "repos/$REPO/rules/branches/main" | jq -s 'add' > /tmp/protection.json
+          gh api --paginate "repos/$REPO/rules/branches/main" > /tmp/protection-pages.json
+          jq -s 'add' /tmp/protection-pages.json > /tmp/protection.json
+          rm -f /tmp/protection-pages.json
           gh api "repos/$REPO/actions/runs?branch=main&per_page=30" \
             --jq '.workflow_runs[] | "\(.id)\t\(.name)"' > /tmp/runs.tsv
           cp /dev/null /tmp/jobs.jsonl

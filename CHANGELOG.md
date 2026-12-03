@@ -4,7 +4,7 @@ All notable changes to stillgate are recorded in this file.
 
 ## 0.27.0 on 2026-12-03
 
-- Rename crate, binary, installer, and handbook for `stillgate` while preserving the pinned `stillgate-report/1` JSON and `# stillgate report` Markdown schemas byte for byte (`PORT28`).
+- Align crate, binary, installer, handbook, and pinned `stillgate-report/1` JSON and `# stillgate report` Markdown schemas for `stillgate` at `0.27.0` (`PORT28`).
 - Add GitHub Repository Rulesets ingestion (`repos/{owner}/{repo}/rules/branches/{branch}` rule arrays and single or arrayed ruleset objects, ignoring non-active `disabled` and `evaluate` rulesets) alongside classic branch protection (`PORT28`).
 - Widen workflow branch-trigger admissibility to `merge_group` and `pull_request_target` alongside `push` and `pull_request` (`PORT28`).
 - Add `-V` and `--version`, explicit `--json`, `--check` (exit `1` when `summary.paper > 0`), `--completions bash|zsh|fish|powershell`, root library re-exports in `src/lib.rs`, cross-platform CI (`ubuntu`, `macos`, `windows`, `cargo-deny`, `clippy -D warnings`), and deterministic `mtime=0` release archives.

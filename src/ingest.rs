@@ -160,7 +160,11 @@ fn collect_rule_object_checks(
 /// order, deduplicated at their first standing. Accepts classic
 /// branch protection objects, GitHub branch-rules arrays, single
 /// or arrayed Repository Rulesets exports, and combined arrays
-/// mixing classic protection and rulesets.
+/// mixing classic protection and rulesets. Callers supply an
+/// export already scoped to the audited branch, such as
+/// `repos/{owner}/{repo}/rules/branches/{branch}` or branch-scoped
+/// ruleset objects, because `conditions.ref_name` patterns are not
+/// evaluated here.
 pub fn load_protection(path: &Path) -> Result<Vec<String>, StillgateError> {
     let shown = path_text(path);
     let data = read_json_document(path, "protection export")?;

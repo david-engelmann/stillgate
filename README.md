@@ -102,7 +102,9 @@ Stillgate makes zero network calls and reads only local files. Export either Git
   BRANCH="main"
 
   # Export active branch rulesets (or use repos/$REPO/branches/$BRANCH/protection for classic protection)
-  gh api --paginate "repos/$REPO/rules/branches/$BRANCH" | jq -s 'add' > protection.json
+  gh api --paginate "repos/$REPO/rules/branches/$BRANCH" > protection-pages.json
+  jq -s 'add' protection-pages.json > protection.json
+  rm -f protection-pages.json
 
   gh api "repos/$REPO/actions/runs?branch=$BRANCH&per_page=30" \
     --jq '.workflow_runs[] | "\(.id)\t\(.name)"' > runs.tsv

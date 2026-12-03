@@ -4,7 +4,7 @@ Stillgate reads three local input formats and emits either the pinned `stillgate
 
 ## Input Schemas
 
-1. **Branch Protection or Repository Rulesets (`--protection`)** Classic branch-protection JSON object carrying `required_status_checks.checks` or `required_status_checks.contexts`, a GitHub branch-rules JSON array (`repos/{owner}/{repo}/rules/branches/{branch}`) carrying `type = "required_status_checks"` and `parameters.required_status_checks`, or a single/arrayed Repository Ruleset object carrying active `enforcement` and `rules`. Duplicate contexts are deduplicated in first-seen order.
+1. **Branch Protection or Repository Rulesets (`--protection`)** Classic branch-protection JSON object carrying `required_status_checks.checks` or `required_status_checks.contexts`, a GitHub branch-rules JSON array (`repos/{owner}/{repo}/rules/branches/{branch}`) carrying `type = "required_status_checks"` and `parameters.required_status_checks`, or a single/arrayed Repository Ruleset object scoped to the audited branch carrying active `enforcement` and `rules`. Duplicate contexts are deduplicated in first-seen order.
 2. **Workflow Directory (`--workflows`)** Directory containing GitHub Actions `.yml` / `.yaml` files.
 3. **Execution History (`--history`)** JSON object carrying `"jobs"` as an array of job objects (`name`, `workflow_name`, `status`, `conclusion`, `started_at`, `completed_at`). Completed records require at least one ISO 8601 timestamp.
 
