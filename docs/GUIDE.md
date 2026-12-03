@@ -35,11 +35,14 @@ Stillgate accepts all three GitHub REST protection export shapes (`duplicate` JS
 - **Classic Branch Protection (`repos/{owner}/{repo}/branches/{branch}/protection`)** JSON object carrying `required_status_checks.checks` (list of `{"context": "..."}` objects) or legacy `required_status_checks.contexts` (list of context strings).
 
 ```sh
-# Modern GitHub Repository Rulesets export for a branch
-gh api "repos/owner/repo/rules/branches/main" > protection.json
+# Modern GitHub Repository Rulesets export for a branch (paginated)
+gh api --paginate "repos/owner/repo/rules/branches/main" | jq -s 'add' > protection.json
 
 # Or classic branch protection export
 gh api "repos/owner/repo/branches/main/protection" > protection.json
+
+# Or combine both when classic branch protection and rulesets are active together
+jq -s 'flatten' classic.json rulesets.json > protection.json
 ```
 
 ### 2. Workflow Folder (`--workflows`)
@@ -154,7 +157,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -eu
-          gh api "repos/$REPO/rules/branches/main" > /tmp/protection.json
+          gh api --paginate "repos/$REPO/rules/branches/main" | jq -s 'add' > /tmp/protection.json
           gh api "repos/$REPO/actions/runs?branch=main&per_page=30" \
             --jq '.workflow_runs[] | "\(.id)\t\(.name)"' > /tmp/runs.tsv
           cp /dev/null /tmp/jobs.jsonl
