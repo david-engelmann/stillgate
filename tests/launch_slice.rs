@@ -506,3 +506,65 @@ fn test_port28_library_reexports_and_error_alias_stand() {
         std::fs::read(root.join("report.md")).unwrap()
     );
 }
+
+#[test]
+fn test_port28_nested_disabled_rule_and_combined_classic_array_stand() {
+    let dir = scratch_dir("nested-and-combined");
+    let nested = dir.join("nested.json");
+    std::fs::write(
+        &nested,
+        r#"{
+          "id": 99,
+          "enforcement": "active",
+          "rules": [
+            {
+              "type": "required_status_checks",
+              "enforcement": "disabled",
+              "parameters": {
+                "required_status_checks": [{"context": "disabled-nested"}]
+              }
+            },
+            {
+              "type": "required_status_checks",
+              "parameters": {
+                "required_status_checks": [{"context": "active-nested"}]
+              }
+            }
+          ]
+        }"#,
+    )
+    .expect("write nested ruleset");
+    assert_eq!(
+        load_protection(&nested).expect("nested ruleset parses"),
+        vec!["active-nested".to_string()]
+    );
+
+    let combined = dir.join("combined.json");
+    std::fs::write(
+        &combined,
+        r#"[
+          {
+            "required_status_checks": {
+              "strict": true,
+              "checks": [{"context": "classic / lint"}, {"context": "rust"}]
+            }
+          },
+          {
+            "type": "required_status_checks",
+            "parameters": {
+              "required_status_checks": [{"context": "rust"}, {"context": "ruleset / test"}]
+            }
+          }
+        ]"#,
+    )
+    .expect("write combined classic+ruleset list");
+    assert_eq!(
+        load_protection(&combined).expect("combined classic+ruleset parses"),
+        vec![
+            "classic / lint".to_string(),
+            "rust".to_string(),
+            "ruleset / test".to_string()
+        ]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
