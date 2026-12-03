@@ -2357,8 +2357,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    },\n    {\n      \"context\": \"ci / test\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 2,\n    \"alive\": 1,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | alive | 2026-10-14 |\n| ci / test | none | no producer | 2026-10-14 |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    },\n    {\n      \"context\": \"ci / test\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 2,\n    \"alive\": 1,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | alive | 2026-10-14 |\n| ci / test | none | no producer | 2026-10-14 |\n"
      }
     }
    },
@@ -2372,8 +2372,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"deploy\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| deploy | none | no producer | 2026-10-14 |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"deploy\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| deploy | none | no producer | 2026-10-14 |\n"
      }
     }
    },
@@ -2387,8 +2387,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": null,\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": [\n        \"path filtered trigger\"\n      ]\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window none.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | never ran (path filtered trigger) | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": null,\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": [\n        \"path filtered trigger\"\n      ]\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window none.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | never ran (path filtered trigger) | never |\n"
      }
     }
    },
@@ -2402,8 +2402,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": null,\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": [\n        \"job carries an if condition\"\n      ]\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window none.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | never ran (job carries an if condition) | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": null,\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": [\n        \"job carries an if condition\"\n      ]\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window none.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | never ran (job carries an if condition) | never |\n"
      }
     }
    },
@@ -2417,8 +2417,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"skipped_only\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | skipped only | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"skipped_only\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | skipped only | never |\n"
      }
     }
    },
@@ -2432,8 +2432,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / test (ubuntu, 3.12)\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"test\",\n          \"job_name\": \"test\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    },\n    {\n      \"context\": \"ci / test (windows, 3.12)\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"test\",\n          \"job_name\": \"test\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 2,\n    \"alive\": 1,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / test (ubuntu, 3.12) | ci / test | alive | 2026-10-14 |\n| ci / test (windows, 3.12) | ci / test | never ran | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / test (ubuntu, 3.12)\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"test\",\n          \"job_name\": \"test\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    },\n    {\n      \"context\": \"ci / test (windows, 3.12)\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"test\",\n          \"job_name\": \"test\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 2,\n    \"alive\": 1,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / test (ubuntu, 3.12) | ci / test | alive | 2026-10-14 |\n| ci / test (windows, 3.12) | ci / test | never ran | never |\n"
      }
     }
    },
@@ -2447,8 +2447,8 @@
     "branch": "release/2.0",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"release/2.0\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 1,\n    \"paper\": 0\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch release/2.0. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | alive | 2026-10-14 |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"release/2.0\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 1,\n    \"paper\": 0\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch release/2.0. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | alive | 2026-10-14 |\n"
      }
     }
    },
@@ -2462,8 +2462,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | none | no producer | 2026-10-14 |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | none | no producer | 2026-10-14 |\n"
      }
     }
    },
@@ -2477,8 +2477,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": null,\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window none.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | never ran | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": null,\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window none.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | never ran | never |\n"
      }
     }
    },
@@ -2492,8 +2492,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"caf\\u00e9 / \\u65e5\\u672c\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"caf\\u00e9\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"\\u65e5\\u672c\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    },\n    {\n      \"context\": \"plain\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 2,\n    \"alive\": 1,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| café / 日本 | café / 日本 | alive | 2026-10-14 |\n| plain | none | no producer | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"caf\\u00e9 / \\u65e5\\u672c\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"caf\\u00e9\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"\\u65e5\\u672c\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    },\n    {\n      \"context\": \"plain\",\n      \"status\": \"no_producer\",\n      \"producers\": [],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 2,\n    \"alive\": 1,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| café / 日本 | café / 日本 | alive | 2026-10-14 |\n| plain | none | no producer | never |\n"
      }
     }
    },
@@ -2507,8 +2507,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| build | ci / build | never ran | never |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"build\",\n      \"status\": \"never_run\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": null,\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 0,\n    \"paper\": 1\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| build | ci / build | never ran | never |\n"
      }
     }
    },
@@ -2547,8 +2547,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 1,\n    \"paper\": 0\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | alive | 2026-10-14 |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"ci / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"ci\",\n          \"file\": \"ci.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 1,\n    \"paper\": 0\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| ci / build | ci / build | alive | 2026-10-14 |\n"
      }
     }
    },
@@ -2562,8 +2562,8 @@
     "branch": "main",
     "expect": {
      "ok": {
-      "json": "{\n  \"format\": \"deadgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"W / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"W\",\n          \"file\": \"bom.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 1,\n    \"paper\": 0\n  }\n}\n",
-      "markdown": "# deadgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| W / build | W / build | alive | 2026-10-14 |\n"
+      "json": "{\n  \"format\": \"stillgate-report/1\",\n  \"branch\": \"main\",\n  \"window\": {\n    \"first\": \"2026-10-14\",\n    \"last\": \"2026-10-14\"\n  },\n  \"checks\": [\n    {\n      \"context\": \"W / build\",\n      \"status\": \"alive\",\n      \"producers\": [\n        {\n          \"workflow\": \"W\",\n          \"file\": \"bom.yml\",\n          \"job\": \"build\",\n          \"job_name\": \"build\"\n        }\n      ],\n      \"last_run_date\": \"2026-10-14\",\n      \"notes\": []\n    }\n  ],\n  \"summary\": {\n    \"required\": 1,\n    \"alive\": 1,\n    \"paper\": 0\n  }\n}\n",
+      "markdown": "# stillgate report\n\nBranch main. History window 2026-10-14 to 2026-10-14.\n\n| Required check | Producing job | Status | Last ran |\n| --- | --- | --- | --- |\n| W / build | W / build | alive | 2026-10-14 |\n"
      }
     }
    }

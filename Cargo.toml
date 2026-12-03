@@ -1,14 +1,14 @@
 [package]
-name = "deadgate"
-version = "0.24.0"
+name = "stillgate"
+version = "0.27.0"
 edition = "2021"
 rust-version = "1.80"
-description = "Reconcile required status checks against what CI actually ran"
+description = "Reconcile required status checks and repository rulesets against what CI actually ran"
 license = "MIT"
 readme = "README.md"
-repository = "https://github.com/david-engelmann/deadgate"
-homepage = "https://david-engelmann.github.io/deadgate/"
-documentation = "https://docs.rs/deadgate"
+repository = "https://github.com/david-engelmann/stillgate"
+homepage = "https://david-engelmann.github.io/stillgate/"
+documentation = "https://docs.rs/stillgate"
 keywords = ["ci", "github-actions", "branch-protection", "audit", "verification"]
 categories = ["command-line-utilities", "development-tools"]
 exclude = [
@@ -27,11 +27,11 @@ exclude = [
 ]
 
 [lib]
-name = "deadgate"
+name = "stillgate"
 path = "src/lib.rs"
 
 [[bin]]
-name = "deadgate"
+name = "stillgate"
 path = "src/main.rs"
 
 [package.metadata.binstall]

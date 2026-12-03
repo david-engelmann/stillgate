@@ -5,7 +5,7 @@
 //! tests/property_readings.rs in their moved standing,
 //! and the pin of PORT22-6 stands here as it stood.
 
-use deadgate::yaml::{parse_yaml, python_repr};
+use stillgate::yaml::{parse_yaml, python_repr};
 
 fn reads(text: &str) -> Option<String> {
     parse_yaml(text).map(|value| python_repr(&value))

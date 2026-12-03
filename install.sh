@@ -1,21 +1,21 @@
 #!/bin/sh
-# Checksum-verifying installer for deadgate prebuilt release archives.
+# Checksum-verifying installer for stillgate prebuilt release archives.
 set -eu
 
-REPO="david-engelmann/deadgate"
-BIN="deadgate"
+REPO="david-engelmann/stillgate"
+BIN="stillgate"
 DEFAULT_INSTALL_DIR="${HOME:-}/.local/bin"
-INSTALL_DIR="${DEADGATE_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
-VERSION="${DEADGATE_VERSION:-latest}"
+INSTALL_DIR="${STILLGATE_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
+VERSION="${STILLGATE_VERSION:-latest}"
 
-if [ -z "${DEADGATE_INSTALL_DIR:-}" ] && [ -z "${HOME:-}" ]; then
-    echo "deadgate install error, HOME is not set so pass DEADGATE_INSTALL_DIR explicitly" >&2
+if [ -z "${STILLGATE_INSTALL_DIR:-}" ] && [ -z "${HOME:-}" ]; then
+    echo "stillgate install error, HOME is not set so pass STILLGATE_INSTALL_DIR explicitly" >&2
     exit 1
 fi
 
 need_cmd() {
     if ! command -v "$1" >/dev/null 2>&1; then
-        echo "deadgate install error, required command '$1' not found" >&2
+        echo "stillgate install error, required command '$1' not found" >&2
         exit 1
     fi
 }
@@ -36,7 +36,7 @@ case "$OS" in
     Linux) OS_PART="unknown-linux-gnu" ;;
     Darwin) OS_PART="apple-darwin" ;;
     *)
-        echo "deadgate install error, unsupported operating system '$OS' (use Cargo or Windows zip release)" >&2
+        echo "stillgate install error, unsupported operating system '$OS' (use Cargo or Windows zip release)" >&2
         exit 1
         ;;
 esac
@@ -45,18 +45,33 @@ case "$ARCH" in
     x86_64|amd64) ARCH_PART="x86_64" ;;
     aarch64|arm64) ARCH_PART="aarch64" ;;
     *)
-        echo "deadgate install error, unsupported architecture '$ARCH'" >&2
+        echo "stillgate install error, unsupported architecture '$ARCH'" >&2
         exit 1
         ;;
 esac
 
 TARGET="${ARCH_PART}-${OS_PART}"
 
+parse_tag() {
+    tr ',' '\n' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1
+}
+
 if [ "$VERSION" = "latest" ]; then
-    API_URL="${DEADGATE_RELEASES_API:-https://api.github.com/repos/${REPO}/releases/latest}"
-    TAG="$(curl -fsSL "$API_URL" | tr ',' '\n' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+    API_URL="${STILLGATE_RELEASES_API:-https://api.github.com/repos/${REPO}/releases/latest}"
+    TAG=""
+    AUTH_TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+    case "$API_URL" in
+        https://api.github.com/*)
+            if [ -n "$AUTH_TOKEN" ]; then
+                TAG="$(curl -fsSL -H "Authorization: Bearer ${AUTH_TOKEN}" "$API_URL" 2>/dev/null | parse_tag || true)"
+            fi
+            ;;
+    esac
     if [ -z "$TAG" ]; then
-        echo "deadgate install error, could not resolve latest release tag from $API_URL" >&2
+        TAG="$(curl -fsSL "$API_URL" | parse_tag)"
+    fi
+    if [ -z "$TAG" ]; then
+        echo "stillgate install error, could not resolve latest release tag from $API_URL" >&2
         exit 1
     fi
 else
@@ -68,13 +83,13 @@ fi
 
 case "$TAG" in
     ''|*[!A-Za-z0-9._+-]*)
-        echo "deadgate install error, invalid release tag '$TAG'" >&2
+        echo "stillgate install error, invalid release tag '$TAG'" >&2
         exit 1
         ;;
 esac
 
 ARCHIVE="${BIN}-${TAG}-${TARGET}.tar.gz"
-BASE_URL="${DEADGATE_RELEASE_BASE_URL:-https://github.com/${REPO}/releases/download/${TAG}}"
+BASE_URL="${STILLGATE_RELEASE_BASE_URL:-https://github.com/${REPO}/releases/download/${TAG}}"
 
 TMP_DIR="$(mktemp -d)"
 STAGE_BIN=""
@@ -87,18 +102,18 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if ! curl -fsSL "${BASE_URL}/${ARCHIVE}" -o "${TMP_DIR}/${ARCHIVE}"; then
-    echo "deadgate install error, prebuilt archive ${ARCHIVE} is not available at ${BASE_URL} (build from source with cargo install --git https://github.com/${REPO} --locked)" >&2
+    echo "stillgate install error, prebuilt archive ${ARCHIVE} is not available at ${BASE_URL} (build from source with cargo install --git https://github.com/${REPO} --locked)" >&2
     exit 1
 fi
 
 if ! curl -fsSL "${BASE_URL}/${ARCHIVE}.sha256" -o "${TMP_DIR}/${ARCHIVE}.sha256"; then
-    echo "deadgate install error, checksum file ${ARCHIVE}.sha256 is not available at ${BASE_URL}" >&2
+    echo "stillgate install error, checksum file ${ARCHIVE}.sha256 is not available at ${BASE_URL}" >&2
     exit 1
 fi
 
 EXPECTED="$(awk '{print $1}' "${TMP_DIR}/${ARCHIVE}.sha256")"
 if [ -z "$EXPECTED" ]; then
-    echo "deadgate install error, checksum file ${ARCHIVE}.sha256 is empty" >&2
+    echo "stillgate install error, checksum file ${ARCHIVE}.sha256 is empty" >&2
     exit 1
 fi
 
@@ -107,12 +122,12 @@ if command -v sha256sum >/dev/null 2>&1; then
 elif command -v shasum >/dev/null 2>&1; then
     ACTUAL="$(shasum -a 256 "${TMP_DIR}/${ARCHIVE}" | awk '{print $1}')"
 else
-    echo "deadgate install error, neither sha256sum nor shasum is available to verify ${ARCHIVE}" >&2
+    echo "stillgate install error, neither sha256sum nor shasum is available to verify ${ARCHIVE}" >&2
     exit 1
 fi
 
 if [ "$EXPECTED" != "$ACTUAL" ]; then
-    echo "deadgate install error, SHA-256 mismatch for ${ARCHIVE} (expected ${EXPECTED}, got ${ACTUAL})" >&2
+    echo "stillgate install error, SHA-256 mismatch for ${ARCHIVE} (expected ${EXPECTED}, got ${ACTUAL})" >&2
     exit 1
 fi
 

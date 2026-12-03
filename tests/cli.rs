@@ -18,20 +18,21 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use deadgate::jsonvalue::{parse_json, JsonValue};
+use stillgate::jsonvalue::{parse_json, JsonValue};
 
 /// The usage block the Python parser prints, two lines, as
 /// the argument probes recorded it. The shell's own usage
 /// line must spell exactly this.
-const USAGE_LINE: &str = "usage: deadgate [-h] --protection PROTECTION --workflows \
-WORKFLOWS --history\n                HISTORY [--branch BRANCH] [--markdown]\n";
+// Mechanical consequence of PORT28-1 and PORT28-4, the binary and usage rename
+// to stillgate and gain -V, --json, --check, and --completions.
+const USAGE_LINE: &str = "usage: stillgate [-h] [-V] --protection PROTECTION --workflows WORKFLOWS\n                 --history HISTORY [--branch BRANCH] [--json] [--markdown]\n                 [--check] [--completions SHELL]\n";
 
 fn binary() -> &'static str {
-    env!("CARGO_BIN_EXE_deadgate")
+    env!("CARGO_BIN_EXE_stillgate")
 }
 
 fn temp_root(slug: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("deadgate-cli-{}-{slug}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("stillgate-cli-{}-{slug}", std::process::id()));
     if root.exists() {
         std::fs::remove_dir_all(&root).expect("clear the case folder");
     }
@@ -284,7 +285,7 @@ fn test_an_ignored_position_nested_past_the_port_bound_is_refused() {
     assert_eq!(
         String::from_utf8(output.stderr).expect("stderr text"),
         format!(
-            "deadgate: protection export at {} is not valid JSON\n",
+            "stillgate: protection export at {} is not valid JSON\n",
             protection.to_string_lossy()
         ),
         "the deep protection refusal wording"
@@ -307,7 +308,7 @@ fn test_an_ignored_position_nested_past_the_port_bound_is_refused() {
     assert_eq!(
         String::from_utf8(output.stderr).expect("stderr text"),
         format!(
-            "deadgate: history export at {} is not valid JSON\n",
+            "stillgate: history export at {} is not valid JSON\n",
             history.to_string_lossy()
         ),
         "the deep history refusal wording"
@@ -430,7 +431,7 @@ fn a_broken_stdout_pipe_reads_as_the_write_refusal() {
     assert_eq!(status.code(), Some(2), "the failed write exits two");
     assert_eq!(
         stderr,
-        b"deadgate: the report cannot be written\n".to_vec(),
+        b"stillgate: the report cannot be written\n".to_vec(),
         "the failed write reads as the PORT2-5 refusal"
     );
 }

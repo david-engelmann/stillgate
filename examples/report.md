@@ -1,4 +1,4 @@
-# deadgate report
+# stillgate report
 
 Branch main. History window 2026-09-20 to 2026-10-15.
 

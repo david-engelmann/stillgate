@@ -1,7 +1,7 @@
 [book]
-title = "deadgate Documentation"
+title = "stillgate Documentation"
 authors = ["David Engelmann"]
-description = "Reconcile required status checks against what CI actually ran"
+description = "Reconcile required status checks and repository rulesets against what CI actually ran"
 language = "en"
 src = "src"
 
@@ -12,5 +12,5 @@ create-missing = false
 [output.html]
 default-theme = "coal"
 preferred-dark-theme = "ayu"
-site-url = "/deadgate/"
-git-repository-url = "https://github.com/david-engelmann/deadgate"
+site-url = "/stillgate/"
+git-repository-url = "https://github.com/david-engelmann/stillgate"

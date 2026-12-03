@@ -3,7 +3,7 @@
 //! and PORT13-2 carry stands here as a test against the
 //! reader, each one able to fail on the reading it pins.
 
-use deadgate::yaml::{parse_yaml, python_repr};
+use stillgate::yaml::{parse_yaml, python_repr};
 
 /// The reading of a document in its repr form, the form in
 /// which these pins compare values.

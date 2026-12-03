@@ -7,8 +7,8 @@
 //! carries stand disposed as recording cases in the battery,
 //! as the amendment states, and carry no test here.
 
-use deadgate::yaml::{parse_yaml, python_repr};
-use deadgate::yamlvalue::{YamlKey, YamlValue};
+use stillgate::yaml::{parse_yaml, python_repr};
+use stillgate::yamlvalue::{YamlKey, YamlValue};
 
 fn text(value: &str) -> YamlValue {
     YamlValue::Text(value.to_string())

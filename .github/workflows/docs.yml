@@ -44,7 +44,7 @@ jobs:
               if html_file.name in ("print.html", "404.html"):
                   continue
               text = html_file.read_text(encoding="utf-8")
-              if "raw.githubusercontent.com/david-engelmann/deadgate/main/media/" in text:
+              if "raw.githubusercontent.com/david-engelmann/stillgate/main/media/" in text:
                   missing.append(f"{html_file}: corrupted raw.githubusercontent.com/.../main/media/ URL")
               for m in re.finditer(r'(href|src|srcset)="([^"]+)"', text):
                   attr, raw_val = m.group(1), m.group(2)

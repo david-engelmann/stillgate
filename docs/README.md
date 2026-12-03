@@ -1,11 +1,11 @@
-# deadgate Documentation
+# Stillgate Documentation
 
-Deadgate asks whether required branch-protection checks actually ran in CI by reconciling offline protection settings, workflow YAML triggers, and job execution history.
+Stillgate asks whether required branch-protection and ruleset checks actually ran in CI by reconciling offline protection settings, workflow YAML triggers, and job execution history.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/deadgate/main/docs/media/how-it-works-dark.svg">
-    <img src="https://raw.githubusercontent.com/david-engelmann/deadgate/main/docs/media/how-it-works-light.svg" alt="How deadgate works" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/how-it-works-dark.svg">
+    <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/how-it-works-light.svg" alt="How stillgate works" width="900">
   </picture>
 </p>
 
@@ -22,7 +22,7 @@ Deadgate asks whether required branch-protection checks actually ran in CI by re
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/deadgate/main/docs/media/gate-truth-arc-dark.svg">
-    <img src="https://raw.githubusercontent.com/david-engelmann/deadgate/main/docs/media/gate-truth-arc-light.svg" alt="Gate Truth verification suite" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/gate-truth-arc-dark.svg">
+    <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/gate-truth-arc-light.svg" alt="Gate Truth verification suite" width="900">
   </picture>
 </p>

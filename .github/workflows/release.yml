@@ -4,9 +4,6 @@ on:
   push:
     tags:
       - "v*"
-  release:
-    types:
-      - published
   workflow_dispatch:
     inputs:
       release_tag:
@@ -109,7 +106,7 @@ jobs:
       - name: Check formatting
         run: cargo fmt --check
       - name: Run linter
-        run: cargo clippy --offline --all-targets
+        run: cargo clippy --offline --all-targets -- -D warnings
       - name: Verify crate packaging when manifest carries full crates.io metadata and excludes
         run: |
           python - <<'PY'
@@ -136,10 +133,10 @@ jobs:
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             archive: tar.gz
-          - os: macos-latest
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             archive: tar.gz
-          - os: macos-latest
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             archive: tar.gz
           - os: windows-latest
@@ -177,7 +174,7 @@ jobs:
               if lock_path.is_file():
                   lock_raw = lock_path.read_text(encoding="utf-8")
                   lock_upd = re.sub(
-                      r'(name\s*=\s*"deadgate"\s*\nversion\s*=\s*)"[^"]+"',
+                      r'(name\s*=\s*"stillgate"\s*\nversion\s*=\s*)"[^"]+"',
                       rf'\g<1>"{clean_ver}"',
                       lock_raw,
                       count=1,
@@ -185,36 +182,41 @@ jobs:
                   tomllib.loads(lock_upd)
                   lock_path.write_text(lock_upd, encoding="utf-8")
           PY
-          cargo build --release --locked --bin deadgate --target "$TARGET_TRIPLE"
+          cargo build --release --locked --bin stillgate --target "$TARGET_TRIPLE"
           python - <<'PY'
-          import hashlib, os, pathlib, tarfile, tomllib, zipfile
+          import gzip, hashlib, os, pathlib, tarfile, tomllib, zipfile
           ver = tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
           tag = os.environ.get("EFFECTIVE_TAG", "").strip() or f"v{ver}"
           target = os.environ["TARGET_TRIPLE"]
           kind = os.environ["ARCHIVE_KIND"]
-          exe = "deadgate.exe" if "windows" in target else "deadgate"
+          exe = "stillgate.exe" if "windows" in target else "stillgate"
           bin_path = pathlib.Path("target") / target / "release" / exe
           out_dir = pathlib.Path("release-staging")
           out_dir.mkdir(parents=True, exist_ok=True)
-          stem = f"deadgate-{tag}-{target}"
+          stem = f"stillgate-{tag}-{target}"
           def clean_tarinfo(ti):
               ti.uid = 0
               ti.gid = 0
               ti.uname = ""
               ti.gname = ""
+              ti.mtime = 0
               return ti
           if kind == "zip":
               archive_path = out_dir / f"{stem}.zip"
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                  zf.write(bin_path, arcname=exe)
-                  zf.write("LICENSE", arcname="LICENSE")
-                  zf.write("README.md", arcname="README.md")
+                  for src_p, arc_n, mode in ((bin_path, exe, 0o755), (pathlib.Path("LICENSE"), "LICENSE", 0o644), (pathlib.Path("README.md"), "README.md", 0o644)):
+                      zi = zipfile.ZipInfo(arc_n, date_time=(2026, 1, 1, 0, 0, 0))
+                      zi.compress_type = zipfile.ZIP_DEFLATED
+                      zi.external_attr = (mode & 0xFFFF) << 16
+                      zf.writestr(zi, src_p.read_bytes())
           else:
               archive_path = out_dir / f"{stem}.tar.gz"
-              with tarfile.open(archive_path, "w:gz") as tf:
-                  tf.add(bin_path, arcname=exe, filter=clean_tarinfo)
-                  tf.add("LICENSE", arcname="LICENSE", filter=clean_tarinfo)
-                  tf.add("README.md", arcname="README.md", filter=clean_tarinfo)
+              with archive_path.open("wb") as raw_fh:
+                  with gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh:
+                      with tarfile.open(mode="w", fileobj=gz_fh) as tf:
+                          tf.add(bin_path, arcname=exe, filter=clean_tarinfo)
+                          tf.add("LICENSE", arcname="LICENSE", filter=clean_tarinfo)
+                          tf.add("README.md", arcname="README.md", filter=clean_tarinfo)
           digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
           (out_dir / f"{archive_path.name}.sha256").write_text(f"{digest}  {archive_path.name}\n", encoding="utf-8")
           PY
@@ -285,18 +287,19 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          - macos-latest
+          - macos-15-intel
     steps:
       - name: Verify published release archive installs cleanly via install.sh
         env:
           PUBLISHED_TAG: ${{ needs.resolve.outputs.tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           TMP_SH="$(mktemp)"
           trap 'rm -f "$TMP_SH"' EXIT INT TERM
-          curl -fsSL "https://raw.githubusercontent.com/david-engelmann/deadgate/main/install.sh" -o "$TMP_SH"
-          DEADGATE_VERSION="$PUBLISHED_TAG" sh "$TMP_SH"
-          "$HOME/.local/bin/deadgate" --help >/dev/null
+          curl -fsSL "https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh" -o "$TMP_SH"
+          STILLGATE_VERSION="$PUBLISHED_TAG" sh "$TMP_SH"
+          "$HOME/.local/bin/stillgate" --help >/dev/null
 
   publish-crates:
     needs: [resolve, verify, binaries]
@@ -311,7 +314,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Publish deadgate crate when token and committed manifest version match
+      - name: Publish stillgate crate when token and committed manifest version match
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           EFFECTIVE_TAG: ${{ needs.resolve.outputs.tag }}
@@ -329,8 +332,8 @@ jobs:
           import sys, urllib.error, urllib.request
           ver = sys.argv[1]
           req = urllib.request.Request(
-              f"https://crates.io/api/v1/crates/deadgate/{ver}",
-              headers={"User-Agent": "deadgate-release-ci/1.0 (https://github.com/david-engelmann/deadgate)"},
+              f"https://crates.io/api/v1/crates/stillgate/{ver}",
+              headers={"User-Agent": "stillgate-release-ci/1.0 (https://github.com/david-engelmann/stillgate)"},
           )
           try:
               with urllib.request.urlopen(req, timeout=15) as resp:
@@ -341,7 +344,7 @@ jobs:
               raise
           PY
           then
-            echo "deadgate v$VER is already published on crates.io, skipping"
+            echo "stillgate v$VER is already published on crates.io, skipping"
             exit 0
           fi
           cargo publish --locked

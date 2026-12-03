@@ -4,7 +4,7 @@
 //! document of the probe set the contract records, the two
 //! overreading families and the borders they keep.
 
-use deadgate::yaml::{parse_yaml, python_repr};
+use stillgate::yaml::{parse_yaml, python_repr};
 
 fn reads(text: &str) -> String {
     match parse_yaml(text) {

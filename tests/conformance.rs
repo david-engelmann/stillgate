@@ -11,14 +11,14 @@
 
 use std::path::PathBuf;
 
-use deadgate::dates::{instant_isoformat, parse_timestamp_micros};
-use deadgate::ingest::{history_window, load_history, load_protection, load_workflows, Workflow};
-use deadgate::jsonvalue::{parse_json, JsonValue};
-use deadgate::pytext::PyText;
-use deadgate::reconcile::workflow_fires;
-use deadgate::report::{build_report, render_json, render_markdown};
-use deadgate::yaml::{parse_yaml, python_float_text, python_repr, python_str};
-use deadgate::yamlvalue::{YamlKey, YamlValue};
+use stillgate::dates::{instant_isoformat, parse_timestamp_micros};
+use stillgate::ingest::{history_window, load_history, load_protection, load_workflows, Workflow};
+use stillgate::jsonvalue::{parse_json, JsonValue};
+use stillgate::pytext::PyText;
+use stillgate::reconcile::workflow_fires;
+use stillgate::report::{build_report, render_json, render_markdown};
+use stillgate::yaml::{parse_yaml, python_float_text, python_repr, python_str};
+use stillgate::yamlvalue::{YamlKey, YamlValue};
 
 fn recordings() -> JsonValue {
     parse_json(include_str!("conformance/port1_cases.json")).expect("the recordings decode")
@@ -55,7 +55,7 @@ fn case_name(case: &JsonValue, fallback: &str) -> String {
 
 fn temp_root(section: &str, index: usize) -> PathBuf {
     let root = std::env::temp_dir().join(format!(
-        "deadgate-conformance-{}-{section}-{index}",
+        "stillgate-conformance-{}-{section}-{index}",
         std::process::id()
     ));
     if root.exists() {
@@ -177,7 +177,7 @@ fn tag_yaml(value: &YamlValue) -> JsonValue {
             ("t", JsonValue::text("date")),
             (
                 "v",
-                JsonValue::text(deadgate::dates::date_text_of_instant(
+                JsonValue::text(stillgate::dates::date_text_of_instant(
                     *day as i128 * 86_400_000_000,
                 )),
             ),
@@ -211,8 +211,8 @@ fn tag_yaml(value: &YamlValue) -> JsonValue {
                 .iter()
                 .map(|key| {
                     (
-                        deadgate::yaml::python_repr(&deadgate::yamlvalue::key_to_value(key)),
-                        tag_yaml(&deadgate::yamlvalue::key_to_value(key)),
+                        stillgate::yaml::python_repr(&stillgate::yamlvalue::key_to_value(key)),
+                        tag_yaml(&stillgate::yamlvalue::key_to_value(key)),
                     )
                 })
                 .collect();
@@ -234,7 +234,7 @@ fn tag_yaml(value: &YamlValue) -> JsonValue {
                         .iter()
                         .map(|(key, item)| {
                             JsonValue::List(vec![
-                                tag_yaml(&deadgate::yamlvalue::key_to_value(key)),
+                                tag_yaml(&stillgate::yamlvalue::key_to_value(key)),
                                 tag_yaml(item),
                             ])
                         })
@@ -255,7 +255,7 @@ fn tag_yaml(value: &YamlValue) -> JsonValue {
                         .iter()
                         .map(|(key, item)| {
                             JsonValue::List(vec![
-                                tag_yaml(&deadgate::yamlvalue::key_to_value(key)),
+                                tag_yaml(&stillgate::yamlvalue::key_to_value(key)),
                                 tag_yaml(item),
                             ])
                         })
@@ -580,7 +580,7 @@ fn report_cases_hold() {
         let protection_text = protection.to_string_lossy().into_owned();
         let history_text = history.to_string_lossy().into_owned();
         let folder_text = folder.to_string_lossy().into_owned();
-        let run = (|| -> Result<JsonValue, deadgate::DeadgateError> {
+        let run = (|| -> Result<JsonValue, stillgate::StillgateError> {
             let contexts = load_protection(&protection)?;
             let workflows = load_workflows(&folder)?;
             let records = load_history(&history)?;
@@ -766,7 +766,8 @@ fn binary_door_holds() {
         "{\"jobs\": [{\"name\": \"build\", \"workflow_name\": \"ci\", \"status\": \"completed\", \"conclusion\": \"success\", \"started_at\": \"2026-10-14T09:00:00Z\", \"completed_at\": \"2026-10-14T09:04:00Z\"}]}",
     )
     .expect("write history");
-    let binary = env!("CARGO_BIN_EXE_deadgate");
+    // Mechanical consequence of PORT28-1, binary target renamed to stillgate.
+    let binary = env!("CARGO_BIN_EXE_stillgate");
     let output = std::process::Command::new(binary)
         .args([
             "--protection",
@@ -796,7 +797,7 @@ fn binary_door_holds() {
         render_json(&report),
         "the binary prints the library rendering"
     );
-    // A refusal at the door exits two with the deadgate line.
+    // A refusal at the door exits two with the stillgate line.
     std::fs::write(
         &protection,
         "{\"required_status_checks\": {\"checks\": [{\"context\": \"a\", \"context\": \"b\"}]}}",
@@ -816,7 +817,7 @@ fn binary_door_holds() {
     assert_eq!(refused.status.code(), Some(2), "the refusal exits two");
     let stderr = String::from_utf8(refused.stderr).expect("stderr text");
     assert!(
-        stderr.starts_with("deadgate: protection export at "),
+        stderr.starts_with("stillgate: protection export at "),
         "the refusal names the door, got {stderr}"
     );
     assert!(
