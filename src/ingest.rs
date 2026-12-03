@@ -65,11 +65,66 @@ fn enforcement_is_active(object: &JsonValue) -> bool {
     }
 }
 
+fn collect_classic_protection_checks(
+    required: &JsonValue,
+    shown: &str,
+    contexts: &mut Vec<String>,
+) -> Result<(), DeadgateError> {
+    let no_checks_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries no required status checks"
+        ))
+    };
+    let list_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries a checks value that is not a list"
+        ))
+    };
+    let context_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries a context that is not a non empty string"
+        ))
+    };
+    if !required.is_object() {
+        return Err(no_checks_error());
+    }
+    let checks = required.get("checks").cloned();
+    if let Some(checks_value) = &checks {
+        if !matches!(checks_value, JsonValue::Null) && checks_value.as_list().is_none() {
+            return Err(list_error());
+        }
+    }
+    match &checks {
+        Some(JsonValue::List(entries)) if !entries.is_empty() => {
+            for entry in entries {
+                match entry.get("context") {
+                    Some(JsonValue::Text(text)) if !text.is_empty() => contexts.push(text.clone()),
+                    _ => return Err(context_error()),
+                }
+            }
+        }
+        _ => {
+            if let Some(JsonValue::List(legacy)) = required.get("contexts") {
+                for context in legacy {
+                    match context {
+                        JsonValue::Text(text) if !text.is_empty() => contexts.push(text.clone()),
+                        _ => return Err(context_error()),
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn collect_rule_object_checks(
     rule: &JsonValue,
     shown: &str,
     contexts: &mut Vec<String>,
 ) -> Result<(), DeadgateError> {
+    if !enforcement_is_active(rule) {
+        return Ok(());
+    }
     if !matches!(
         rule.get("type"),
         Some(JsonValue::Text(kind)) if kind == "required_status_checks"
@@ -103,8 +158,9 @@ fn collect_rule_object_checks(
 
 /// The required status check contexts of one branch, in file
 /// order, deduplicated at their first standing. Accepts classic
-/// branch protection objects, GitHub branch-rules arrays, and
-/// single or arrayed Repository Rulesets exports.
+/// branch protection objects, GitHub branch-rules arrays, single
+/// or arrayed Repository Rulesets exports, and combined arrays
+/// mixing classic protection and rulesets.
 pub fn load_protection(path: &Path) -> Result<Vec<String>, DeadgateError> {
     let shown = path_text(path);
     let data = read_json_document(path, "protection export")?;
@@ -113,51 +169,9 @@ pub fn load_protection(path: &Path) -> Result<Vec<String>, DeadgateError> {
             "protection export at {shown} carries no required status checks"
         ))
     };
-    let list_error = || {
-        DeadgateError::new(format!(
-            "protection export at {shown} carries a checks value that is not a list"
-        ))
-    };
-    let context_error = || {
-        DeadgateError::new(format!(
-            "protection export at {shown} carries a context that is not a non empty string"
-        ))
-    };
     let mut contexts: Vec<String> = Vec::new();
     if let Some(required) = data.get("required_status_checks") {
-        if !required.is_object() {
-            return Err(no_checks_error());
-        }
-        let checks = required.get("checks").cloned();
-        if let Some(checks_value) = &checks {
-            if !matches!(checks_value, JsonValue::Null) && checks_value.as_list().is_none() {
-                return Err(list_error());
-            }
-        }
-        match &checks {
-            Some(JsonValue::List(entries)) if !entries.is_empty() => {
-                for entry in entries {
-                    match entry.get("context") {
-                        Some(JsonValue::Text(text)) if !text.is_empty() => {
-                            contexts.push(text.clone())
-                        }
-                        _ => return Err(context_error()),
-                    }
-                }
-            }
-            _ => {
-                if let Some(JsonValue::List(legacy)) = required.get("contexts") {
-                    for context in legacy {
-                        match context {
-                            JsonValue::Text(text) if !text.is_empty() => {
-                                contexts.push(text.clone())
-                            }
-                            _ => return Err(context_error()),
-                        }
-                    }
-                }
-            }
-        }
+        collect_classic_protection_checks(required, &shown, &mut contexts)?;
     } else if data.is_object() {
         if !enforcement_is_active(&data) {
             return Err(no_checks_error());
@@ -175,6 +189,10 @@ pub fn load_protection(path: &Path) -> Result<Vec<String>, DeadgateError> {
         for item in items {
             if !item.is_object() {
                 return Err(no_checks_error());
+            }
+            if let Some(required) = item.get("required_status_checks") {
+                collect_classic_protection_checks(required, &shown, &mut contexts)?;
+                continue;
             }
             if !enforcement_is_active(item) {
                 continue;
