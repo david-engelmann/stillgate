@@ -39,6 +39,7 @@ jobs:
       - name: Resolve target release tag and smoke-check install.sh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           REQUESTED_VERSION: ${{ inputs.version }}
           UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
@@ -58,6 +59,6 @@ jobs:
           TARGET_VER="${TARGET_VER:-latest}"
           TMP_SH="$(mktemp)"
           trap 'rm -f "$TMP_SH"' EXIT INT TERM
-          curl -fsSL "https://raw.githubusercontent.com/david-engelmann/deadgate/main/install.sh" -o "$TMP_SH"
-          DEADGATE_VERSION="$TARGET_VER" sh "$TMP_SH"
-          "$HOME/.local/bin/deadgate" --help >/dev/null
+          curl -fsSL "https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh" -o "$TMP_SH"
+          STILLGATE_VERSION="$TARGET_VER" sh "$TMP_SH"
+          "$HOME/.local/bin/stillgate" --help >/dev/null

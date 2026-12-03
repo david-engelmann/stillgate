@@ -1,10 +1,10 @@
-# Deadgate Wire Formats (`deadgate-report/1`)
+# Stillgate Wire Formats (`deadgate-report/1`)
 
-Deadgate reads three local input formats and emits either the pinned `deadgate-report/1` JSON schema (default) or a deterministic Markdown table (`--markdown`).
+Stillgate reads three local input formats and emits either the pinned `deadgate-report/1` JSON schema (default) or a deterministic Markdown table (`--markdown`).
 
 ## Input Schemas
 
-1. **Branch Protection (`--protection`)** JSON object carrying `required_status_checks.checks` (array of `{"context": "<non-empty string>"}` objects) or `required_status_checks.contexts` (array of non-empty strings). Duplicate contexts are deduplicated in first-seen order.
+1. **Branch Protection or Repository Rulesets (`--protection`)** Classic branch-protection JSON object carrying `required_status_checks.checks` or `required_status_checks.contexts`, a GitHub branch-rules JSON array (`repos/{owner}/{repo}/rules/branches/{branch}`) carrying `type = "required_status_checks"` and `parameters.required_status_checks`, or a single/arrayed Repository Ruleset object carrying active `enforcement` and `rules`. Duplicate contexts are deduplicated in first-seen order.
 2. **Workflow Directory (`--workflows`)** Directory containing GitHub Actions `.yml` / `.yaml` files.
 3. **Execution History (`--history`)** JSON object carrying `"jobs"` as an array of job objects (`name`, `workflow_name`, `status`, `conclusion`, `started_at`, `completed_at`). Completed records require at least one ISO 8601 timestamp.
 
