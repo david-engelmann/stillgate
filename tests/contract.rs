@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-use deadgate::jsonvalue::{parse_json, JsonValue};
+use stillgate::jsonvalue::{parse_json, JsonValue};
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -99,7 +99,7 @@ fn test_every_contract_name_is_disposed() {
     let names = contract_names();
     assert_eq!(
         names.len(),
-        673,
+        683,
         "the contract carries the census of names this slice disposes"
     );
     let map = read_repo_file("tests/contract_name_map.txt");

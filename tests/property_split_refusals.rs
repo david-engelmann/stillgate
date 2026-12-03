@@ -5,7 +5,7 @@
 //! of its own, its fences standing re run at the split seat
 //! in the drafting of the slice.
 
-use deadgate::yaml::{parse_yaml, python_repr};
+use stillgate::yaml::{parse_yaml, python_repr};
 
 /// The reading of a document in its repr form, the form in
 /// which these pins compare values.

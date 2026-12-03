@@ -5,7 +5,7 @@
 //! stands, and the fences and borders around the shape
 //! stand as PORT24 states them.
 
-use deadgate::yaml::{parse_yaml, python_repr};
+use stillgate::yaml::{parse_yaml, python_repr};
 
 fn reads(text: &str) -> Option<String> {
     parse_yaml(text).map(|value| python_repr(&value))

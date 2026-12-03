@@ -3,9 +3,9 @@
 //! here as a test against the reader, each one able to fail
 //! on the reading it pins.
 
-use deadgate::dates::days_from_civil;
-use deadgate::yaml::{parse_yaml, python_repr};
-use deadgate::yamlvalue::{YamlKey, YamlValue};
+use stillgate::dates::days_from_civil;
+use stillgate::yaml::{parse_yaml, python_repr};
+use stillgate::yamlvalue::{YamlKey, YamlValue};
 
 fn text(value: &str) -> YamlValue {
     YamlValue::Text(value.to_string())

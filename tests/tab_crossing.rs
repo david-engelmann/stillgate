@@ -4,7 +4,7 @@
 //! refuses at the door and again at the plain value arm
 //! behind it, and the beside standings pass the door.
 
-use deadgate::yaml::{parse_yaml, python_repr};
+use stillgate::yaml::{parse_yaml, python_repr};
 
 fn reads(text: &str) -> Option<String> {
     parse_yaml(text).map(|value| python_repr(&value))
