@@ -90,6 +90,33 @@ fn test_port28_branch_rules_array_extracts_required_status_checks() {
             "security / audit".to_string()
         ]
     );
+    let null_classic_plus_ruleset = dir.join("null_classic.json");
+    std::fs::write(
+        &null_classic_plus_ruleset,
+        r#"[
+          {
+            "required_status_checks": null,
+            "enforce_admins": {"enabled": true}
+          },
+          {
+            "id": 77,
+            "enforcement": "active",
+            "rules": [
+              {
+                "type": "required_status_checks",
+                "parameters": {
+                  "required_status_checks": [{"context": "ruleset / check"}]
+                }
+              }
+            ]
+          }
+        ]"#,
+    )
+    .expect("write null classic + active ruleset");
+    assert_eq!(
+        load_protection(&null_classic_plus_ruleset).expect("null classic + active ruleset parses"),
+        vec!["ruleset / check".to_string()]
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
