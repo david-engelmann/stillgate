@@ -57,61 +57,147 @@ fn read_json_document(path: &Path, label: &str) -> Result<JsonValue, DeadgateErr
         .map_err(|failure| DeadgateError::new(refusal_message(&failure, label, &shown)))
 }
 
+fn enforcement_is_active(object: &JsonValue) -> bool {
+    match object.get("enforcement") {
+        None => true,
+        Some(JsonValue::Text(mode)) => mode == "active",
+        Some(_) => false,
+    }
+}
+
+fn collect_rule_object_checks(
+    rule: &JsonValue,
+    shown: &str,
+    contexts: &mut Vec<String>,
+) -> Result<(), DeadgateError> {
+    if !matches!(
+        rule.get("type"),
+        Some(JsonValue::Text(kind)) if kind == "required_status_checks"
+    ) {
+        return Ok(());
+    }
+    let list_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries a checks value that is not a list"
+        ))
+    };
+    let context_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries a context that is not a non empty string"
+        ))
+    };
+    let Some(params) = rule.get("parameters").filter(|v| v.is_object()) else {
+        return Err(list_error());
+    };
+    let Some(JsonValue::List(entries)) = params.get("required_status_checks") else {
+        return Err(list_error());
+    };
+    for entry in entries {
+        match entry.get("context") {
+            Some(JsonValue::Text(text)) if !text.is_empty() => contexts.push(text.clone()),
+            _ => return Err(context_error()),
+        }
+    }
+    Ok(())
+}
+
 /// The required status check contexts of one branch, in file
-/// order, deduplicated at their first standing.
+/// order, deduplicated at their first standing. Accepts classic
+/// branch protection objects, GitHub branch-rules arrays, and
+/// single or arrayed Repository Rulesets exports.
 pub fn load_protection(path: &Path) -> Result<Vec<String>, DeadgateError> {
     let shown = path_text(path);
     let data = read_json_document(path, "protection export")?;
-    let required = data
-        .get("required_status_checks")
-        .filter(|value| value.is_object());
-    let required = match required {
-        Some(value) => value.clone(),
-        None => {
-            return Err(DeadgateError::new(format!(
-                "protection export at {shown} carries no required status checks"
-            )))
-        }
+    let no_checks_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries no required status checks"
+        ))
     };
-    let checks = required.get("checks").cloned();
-    if let Some(checks_value) = &checks {
-        if !matches!(checks_value, JsonValue::Null) && checks_value.as_list().is_none() {
-            return Err(DeadgateError::new(format!(
-                "protection export at {shown} carries a checks value that is not a list"
-            )));
-        }
-    }
+    let list_error = || {
+        DeadgateError::new(format!(
+            "protection export at {shown} carries a checks value that is not a list"
+        ))
+    };
     let context_error = || {
         DeadgateError::new(format!(
             "protection export at {shown} carries a context that is not a non empty string"
         ))
     };
     let mut contexts: Vec<String> = Vec::new();
-    match &checks {
-        Some(JsonValue::List(entries)) if !entries.is_empty() => {
-            for entry in entries {
-                let context = entry.get("context");
-                match context {
-                    Some(JsonValue::Text(text)) if !text.is_empty() => contexts.push(text.clone()),
-                    _ => return Err(context_error()),
-                }
+    if let Some(required) = data.get("required_status_checks") {
+        if !required.is_object() {
+            return Err(no_checks_error());
+        }
+        let checks = required.get("checks").cloned();
+        if let Some(checks_value) = &checks {
+            if !matches!(checks_value, JsonValue::Null) && checks_value.as_list().is_none() {
+                return Err(list_error());
             }
         }
-        _ => {
-            if let Some(JsonValue::List(legacy)) = required.get("contexts") {
-                for context in legacy {
-                    match context {
-                        JsonValue::Text(text) if !text.is_empty() => contexts.push(text.clone()),
+        match &checks {
+            Some(JsonValue::List(entries)) if !entries.is_empty() => {
+                for entry in entries {
+                    match entry.get("context") {
+                        Some(JsonValue::Text(text)) if !text.is_empty() => {
+                            contexts.push(text.clone())
+                        }
                         _ => return Err(context_error()),
                     }
                 }
             }
+            _ => {
+                if let Some(JsonValue::List(legacy)) = required.get("contexts") {
+                    for context in legacy {
+                        match context {
+                            JsonValue::Text(text) if !text.is_empty() => {
+                                contexts.push(text.clone())
+                            }
+                            _ => return Err(context_error()),
+                        }
+                    }
+                }
+            }
         }
+    } else if data.is_object() {
+        if !enforcement_is_active(&data) {
+            return Err(no_checks_error());
+        }
+        let Some(JsonValue::List(rules)) = data.get("rules") else {
+            return Err(no_checks_error());
+        };
+        for rule in rules {
+            if !rule.is_object() {
+                return Err(no_checks_error());
+            }
+            collect_rule_object_checks(rule, &shown, &mut contexts)?;
+        }
+    } else if let JsonValue::List(items) = &data {
+        for item in items {
+            if !item.is_object() {
+                return Err(no_checks_error());
+            }
+            if !enforcement_is_active(item) {
+                continue;
+            }
+            if let Some(rules_val) = item.get("rules") {
+                let JsonValue::List(rules) = rules_val else {
+                    return Err(no_checks_error());
+                };
+                for rule in rules {
+                    if !rule.is_object() {
+                        return Err(no_checks_error());
+                    }
+                    collect_rule_object_checks(rule, &shown, &mut contexts)?;
+                }
+            } else {
+                collect_rule_object_checks(item, &shown, &mut contexts)?;
+            }
+        }
+    } else {
+        return Err(no_checks_error());
     }
     if contexts.is_empty() {
-        return Err(DeadgateError::new(format!(
-            "protection export at {shown} carries no required status checks"
-        )));
+        return Err(no_checks_error());
     }
     let mut seen: Vec<String> = Vec::new();
     for context in contexts {

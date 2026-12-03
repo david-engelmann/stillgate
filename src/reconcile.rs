@@ -19,7 +19,7 @@ pub const NOTE_PATH_FILTERED: &str = "path filtered trigger";
 pub const NOTE_IF_CONDITION: &str = "job carries an if condition";
 
 const RAN_CONCLUSIONS: [&str; 5] = ["success", "failure", "cancelled", "timed_out", "neutral"];
-const BRANCH_EVENTS: [&str; 2] = ["push", "pull_request"];
+const BRANCH_EVENTS: [&str; 4] = ["push", "pull_request", "pull_request_target", "merge_group"];
 
 /// One producer of a required context, as the report carries it.
 #[derive(Debug, Clone)]

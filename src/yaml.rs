@@ -2941,10 +2941,7 @@ fn parse_yaml_document(text: &str) -> Option<YamlValue> {
     // are found under every break form, the carriage return
     // forms among them, while the printable screen below runs
     // over the text as given.
-    let normalized = text
-        .replace("\r\n", "\n")
-        .replace('\r', "\n")
-        .replace('\u{85}', "\n");
+    let normalized = text.replace("\r\n", "\n").replace(['\r', '\u{85}'], "\n");
     if tab_refused(&normalized) {
         return None;
     }
@@ -3402,7 +3399,7 @@ fn read_explicit_key_text(
             return None;
         }
         check_trailing(&raw[1 + name.len()..])?;
-        return Some(read_alias_key(state, &name)?);
+        return read_alias_key(state, &name);
     }
     let value = if first == '"' || first == '\'' {
         if collection_tag.is_some() {
@@ -3553,10 +3550,7 @@ fn parse_mapping(
 ) -> Option<Built> {
     let mut explicit: Vec<(YamlKey, Built)> = Vec::new();
     let mut merge_sources: Vec<Built> = Vec::new();
-    loop {
-        let Some(li) = cursor.peek_content() else {
-            break;
-        };
+    while let Some(li) = cursor.peek_content() {
         let line = cursor.lines[li].clone();
         if line.indent < indent {
             break;
@@ -3838,10 +3832,7 @@ fn parse_sequence(
     state: &mut ReadState,
 ) -> Option<Built> {
     let mut items: Vec<Built> = Vec::new();
-    loop {
-        let Some(li) = cursor.peek_content() else {
-            break;
-        };
+    while let Some(li) = cursor.peek_content() {
         let line = cursor.lines[li].clone();
         if line.indent > indent {
             return None;
@@ -4594,10 +4585,7 @@ fn parse_inline_node(
             let mut prev_line = cursor.pos.saturating_sub(1);
             let mut scan = cursor.pos;
             let mut comment_seen = false;
-            loop {
-                let Some(line) = cursor.lines.get(scan) else {
-                    break;
-                };
+            while let Some(line) = cursor.lines.get(scan) {
                 let line = line.clone();
                 let trimmed = line.text.trim();
                 if trimmed.is_empty() {
