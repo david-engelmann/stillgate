@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use crate::dates::date_text_of_instant;
-use crate::errors::DeadgateError;
+use crate::errors::StillgateError;
 use crate::ingest::{JobInfo, Record, Workflow};
 use crate::jsonvalue::JsonValue;
 use crate::pytext::PyText;
@@ -80,9 +80,9 @@ struct Atom {
 /// Compile one filter pattern into its matching atoms, under
 /// the translation the Python reading makes. A bracketed range
 /// that runs backwards refuses, naming the pattern.
-fn compile_pattern(pattern: &str) -> Result<Vec<Atom>, DeadgateError> {
+fn compile_pattern(pattern: &str) -> Result<Vec<Atom>, StillgateError> {
     let invalid = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "branch pattern {pattern} is not a valid filter pattern"
         ))
     };
@@ -269,7 +269,7 @@ fn match_from(
     }
 }
 
-fn pattern_matches(pattern: &str, name: &[u32]) -> Result<bool, DeadgateError> {
+fn pattern_matches(pattern: &str, name: &[u32]) -> Result<bool, StillgateError> {
     let atoms = compile_pattern(pattern)?;
     let mut seen = HashSet::new();
     Ok(match_from(&atoms, name, 0, 0, &mut seen))
@@ -278,7 +278,7 @@ fn pattern_matches(pattern: &str, name: &[u32]) -> Result<bool, DeadgateError> {
 /// Whether a pattern list claims a name, its patterns applied
 /// in the order the file writes them so the last matching
 /// pattern decides.
-fn pattern_list_claims(patterns: &[String], name: &[u32]) -> Result<bool, DeadgateError> {
+fn pattern_list_claims(patterns: &[String], name: &[u32]) -> Result<bool, StillgateError> {
     let mut claimed = false;
     for pattern in patterns {
         if let Some(stripped) = pattern.strip_prefix('!') {
@@ -303,7 +303,7 @@ fn filter_patterns(config: &YamlValue, key: &str) -> Option<Vec<String>> {
     }
 }
 
-fn branch_admitted(config: &YamlValue, branch: &PyText) -> Result<bool, DeadgateError> {
+fn branch_admitted(config: &YamlValue, branch: &PyText) -> Result<bool, StillgateError> {
     if let Some(branches) = filter_patterns(config, "branches") {
         if !pattern_list_claims(&branches, branch.points())? {
             return Ok(false);
@@ -353,7 +353,10 @@ fn event_configs(triggers: &YamlValue) -> Vec<(String, YamlValue)> {
 
 /// Whether the workflow can fire for the branch, and whether
 /// it fires for the branch only through path filtered events.
-pub fn workflow_fires(workflow: &Workflow, branch: &PyText) -> Result<(bool, bool), DeadgateError> {
+pub fn workflow_fires(
+    workflow: &Workflow,
+    branch: &PyText,
+) -> Result<(bool, bool), StillgateError> {
     let configs = event_configs(&workflow.triggers);
     let mut fires = false;
     let mut unfiltered = false;
@@ -432,7 +435,7 @@ pub fn reconcile(
     workflows: &[Workflow],
     records: &[Record],
     branch: &PyText,
-) -> Result<Vec<CheckEntry>, DeadgateError> {
+) -> Result<Vec<CheckEntry>, StillgateError> {
     let mut firing: Vec<(&Workflow, bool)> = Vec::new();
     for workflow in workflows {
         let (fires, filtered_only) = workflow_fires(workflow, branch)?;

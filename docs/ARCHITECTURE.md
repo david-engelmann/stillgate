@@ -25,7 +25,7 @@ For each `.yml` and `.yaml` workflow file in filename order, Stillgate evaluates
 
 ### 4. Four-Verdict Reconciler and Deterministic Renderers (`src/reconcile.rs`, `src/report.rs`)
 
-Each deduplicated required check context is matched against producing workflows and completed history records within the history window, receiving one of four statuses (`alive`, `skipped_only`, `never_run`, or `no_producer`) plus diagnostic notes (`"path filtered trigger"` and `"job carries an if condition"`), rendered byte-for-byte deterministically as `deadgate-report/1` JSON or a Markdown table.
+Each deduplicated required check context is matched against producing workflows and completed history records within the history window, receiving one of four statuses (`alive`, `skipped_only`, `never_run`, or `no_producer`) plus diagnostic notes (`"path filtered trigger"` and `"job carries an if condition"`), rendered byte-for-byte deterministically as `stillgate-report/1` JSON or a Markdown table.
 
 <p align="center">
   <picture>

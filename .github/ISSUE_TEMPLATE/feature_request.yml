@@ -1,5 +1,5 @@
 name: Feature or contract proposal
-description: Propose a falsifiable capability within deadgate's Gate Truth boundary
+description: Propose a falsifiable capability within stillgate's Gate Truth boundary
 title: "[proposal] "
 labels: ["enhancement"]
 body:
@@ -7,7 +7,7 @@ body:
     id: problem
     attributes:
       label: Verification gap or operator workflow
-      description: Describe the concrete problem within deadgate's scope boundary
+      description: Describe the concrete problem within stillgate's scope boundary
     validations:
       required: true
   - type: textarea

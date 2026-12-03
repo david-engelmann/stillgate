@@ -5,10 +5,10 @@ set -eu
 REPO="david-engelmann/stillgate"
 BIN="stillgate"
 DEFAULT_INSTALL_DIR="${HOME:-}/.local/bin"
-INSTALL_DIR="${STILLGATE_INSTALL_DIR:-${DEADGATE_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}}"
-VERSION="${STILLGATE_VERSION:-${DEADGATE_VERSION:-latest}}"
+INSTALL_DIR="${STILLGATE_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
+VERSION="${STILLGATE_VERSION:-latest}"
 
-if [ -z "${STILLGATE_INSTALL_DIR:-}" ] && [ -z "${DEADGATE_INSTALL_DIR:-}" ] && [ -z "${HOME:-}" ]; then
+if [ -z "${STILLGATE_INSTALL_DIR:-}" ] && [ -z "${HOME:-}" ]; then
     echo "stillgate install error, HOME is not set so pass STILLGATE_INSTALL_DIR explicitly" >&2
     exit 1
 fi
@@ -57,7 +57,7 @@ parse_tag() {
 }
 
 if [ "$VERSION" = "latest" ]; then
-    API_URL="${STILLGATE_RELEASES_API:-${DEADGATE_RELEASES_API:-https://api.github.com/repos/${REPO}/releases/latest}}"
+    API_URL="${STILLGATE_RELEASES_API:-https://api.github.com/repos/${REPO}/releases/latest}"
     TAG=""
     AUTH_TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
     case "$API_URL" in
@@ -89,7 +89,7 @@ case "$TAG" in
 esac
 
 ARCHIVE="${BIN}-${TAG}-${TARGET}.tar.gz"
-BASE_URL="${STILLGATE_RELEASE_BASE_URL:-${DEADGATE_RELEASE_BASE_URL:-https://github.com/${REPO}/releases/download/${TAG}}}"
+BASE_URL="${STILLGATE_RELEASE_BASE_URL:-https://github.com/${REPO}/releases/download/${TAG}}"
 
 TMP_DIR="$(mktemp -d)"
 STAGE_BIN=""

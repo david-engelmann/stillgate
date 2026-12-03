@@ -48,7 +48,7 @@ fn test_readme_status_section_states_the_facts() {
     for fact in [
         "slice 2 is built",
         "contract.md",
-        "deadgate-report/1",
+        "stillgate-report/1",
         "agents.md",
         "canonical template",
         "pinned formats",
@@ -90,7 +90,7 @@ fn test_agents_md_stands_from_the_canonical_template() {
         .nth(1)
         .expect("the annex stands below the marker");
     assert!(
-        annex.contains("Deadgate asks whether it ran"),
+        annex.contains("Stillgate asks whether it ran"),
         "the annex states the boundary"
     );
     assert!(

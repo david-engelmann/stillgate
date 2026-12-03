@@ -8,8 +8,8 @@ use std::process::Command;
 use stillgate::pytext::PyText;
 use stillgate::{
     build_report, history_window, load_history, load_protection, load_workflows, reconcile,
-    render_json, render_markdown, workflow_fires, CheckEntry, DeadgateError, JobInfo, Producer,
-    Record, StillgateError, Workflow, FORMAT,
+    render_json, render_markdown, workflow_fires, CheckEntry, JobInfo, Producer, Record,
+    StillgateError, Workflow, FORMAT,
 };
 
 fn bin() -> &'static str {
@@ -422,7 +422,7 @@ jobs:
         "zero paper checks exits 0"
     );
     assert!(String::from_utf8_lossy(&alive_run.stdout).starts_with(
-        "# deadgate report
+        "# stillgate report
 "
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -503,9 +503,9 @@ fn test_port28_ambiguous_c_prefix_refuses_and_ch_co_resolve() {
 
 #[test]
 fn test_port28_library_reexports_and_error_alias_stand() {
-    assert_eq!(FORMAT, "deadgate-report/1");
+    assert_eq!(FORMAT, "stillgate-report/1");
     let e1 = StillgateError::new("sample");
-    let e2: DeadgateError = e1.clone();
+    let e2: StillgateError = e1.clone();
     assert_eq!(e1, e2);
     assert_eq!(e1.to_string(), "sample");
 

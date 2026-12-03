@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use crate::dates::{date_text_of_instant, parse_timestamp_micros};
-use crate::errors::DeadgateError;
+use crate::errors::StillgateError;
 use crate::jsonvalue::{parse_json_refusing, refusal_message, JsonValue};
 use crate::pytext::{path_text, PyText};
 use crate::yaml::{parse_yaml, python_str};
@@ -47,14 +47,14 @@ pub struct Record {
     pub completed_at: Option<i128>,
 }
 
-fn read_json_document(path: &Path, label: &str) -> Result<JsonValue, DeadgateError> {
+fn read_json_document(path: &Path, label: &str) -> Result<JsonValue, StillgateError> {
     let shown = path_text(path);
     let bytes = std::fs::read(path)
-        .map_err(|_| DeadgateError::new(format!("{label} cannot be read at {shown}")))?;
+        .map_err(|_| StillgateError::new(format!("{label} cannot be read at {shown}")))?;
     let text = String::from_utf8(bytes)
-        .map_err(|_| DeadgateError::new(format!("{label} at {shown} is not valid JSON")))?;
+        .map_err(|_| StillgateError::new(format!("{label} at {shown} is not valid JSON")))?;
     parse_json_refusing(&text, label, &shown)
-        .map_err(|failure| DeadgateError::new(refusal_message(&failure, label, &shown)))
+        .map_err(|failure| StillgateError::new(refusal_message(&failure, label, &shown)))
 }
 
 fn enforcement_is_active(object: &JsonValue) -> bool {
@@ -69,19 +69,19 @@ fn collect_classic_protection_checks(
     required: &JsonValue,
     shown: &str,
     contexts: &mut Vec<String>,
-) -> Result<(), DeadgateError> {
+) -> Result<(), StillgateError> {
     let no_checks_error = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "protection export at {shown} carries no required status checks"
         ))
     };
     let list_error = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "protection export at {shown} carries a checks value that is not a list"
         ))
     };
     let context_error = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "protection export at {shown} carries a context that is not a non empty string"
         ))
     };
@@ -121,7 +121,7 @@ fn collect_rule_object_checks(
     rule: &JsonValue,
     shown: &str,
     contexts: &mut Vec<String>,
-) -> Result<(), DeadgateError> {
+) -> Result<(), StillgateError> {
     if !enforcement_is_active(rule) {
         return Ok(());
     }
@@ -132,12 +132,12 @@ fn collect_rule_object_checks(
         return Ok(());
     }
     let list_error = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "protection export at {shown} carries a checks value that is not a list"
         ))
     };
     let context_error = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "protection export at {shown} carries a context that is not a non empty string"
         ))
     };
@@ -161,11 +161,11 @@ fn collect_rule_object_checks(
 /// branch protection objects, GitHub branch-rules arrays, single
 /// or arrayed Repository Rulesets exports, and combined arrays
 /// mixing classic protection and rulesets.
-pub fn load_protection(path: &Path) -> Result<Vec<String>, DeadgateError> {
+pub fn load_protection(path: &Path) -> Result<Vec<String>, StillgateError> {
     let shown = path_text(path);
     let data = read_json_document(path, "protection export")?;
     let no_checks_error = || {
-        DeadgateError::new(format!(
+        StillgateError::new(format!(
             "protection export at {shown} carries no required status checks"
         ))
     };
@@ -472,11 +472,11 @@ fn member_text(folder: &PyText, name: &PyText) -> PyText {
 }
 
 /// Every workflow definition in a folder, in filename order.
-pub fn load_workflows(folder: &Path) -> Result<Vec<Workflow>, DeadgateError> {
+pub fn load_workflows(folder: &Path) -> Result<Vec<Workflow>, StillgateError> {
     let normalised = normalised_folder(&PyText::from_os_str(folder.as_os_str()));
     let folder_shown = normalised.stderr_spelling();
     let folder_error =
-        || DeadgateError::new(format!("workflows folder cannot be read at {folder_shown}"));
+        || StillgateError::new(format!("workflows folder cannot be read at {folder_shown}"));
     let folder_path = PathBuf::from(os_string_from_bytes(normalised.stdout_bytes()));
     if !folder_path.is_dir() {
         return Err(folder_error());
@@ -505,13 +505,14 @@ pub fn load_workflows(folder: &Path) -> Result<Vec<Workflow>, DeadgateError> {
     for (member, full_path, bytes_of_name) in &members {
         let full = member.stderr_spelling();
         let bytes = std::fs::read(full_path)
-            .map_err(|_| DeadgateError::new(format!("workflow file cannot be read at {full}")))?;
+            .map_err(|_| StillgateError::new(format!("workflow file cannot be read at {full}")))?;
         let text = String::from_utf8(bytes)
-            .map_err(|_| DeadgateError::new(format!("workflow file at {full} does not parse")))?;
-        let data = parse_yaml(&text)
-            .ok_or_else(|| DeadgateError::new(format!("workflow file at {full} does not parse")))?;
+            .map_err(|_| StillgateError::new(format!("workflow file at {full} does not parse")))?;
+        let data = parse_yaml(&text).ok_or_else(|| {
+            StillgateError::new(format!("workflow file at {full} does not parse"))
+        })?;
         if !data.is_mapping() {
-            return Err(DeadgateError::new(format!(
+            return Err(StillgateError::new(format!(
                 "workflow file at {full} is not a mapping"
             )));
         }
@@ -520,13 +521,13 @@ pub fn load_workflows(folder: &Path) -> Result<Vec<Workflow>, DeadgateError> {
             Some(value) => match value.as_mapping() {
                 Some(pairs) if !pairs.is_empty() => pairs.clone(),
                 _ => {
-                    return Err(DeadgateError::new(format!(
+                    return Err(StillgateError::new(format!(
                         "workflow file at {full} carries no jobs"
                     )))
                 }
             },
             None => {
-                return Err(DeadgateError::new(format!(
+                return Err(StillgateError::new(format!(
                     "workflow file at {full} carries no jobs"
                 )))
             }
@@ -576,25 +577,25 @@ pub fn load_workflows(folder: &Path) -> Result<Vec<Workflow>, DeadgateError> {
 /// Read one timestamp field of a history record, a missing or
 /// null field reading as no timestamp and any other value that
 /// does not read standing as the refusal the caller names.
-pub fn parse_timestamp_field(value: Option<&JsonValue>) -> Result<Option<i128>, DeadgateError> {
+pub fn parse_timestamp_field(value: Option<&JsonValue>) -> Result<Option<i128>, StillgateError> {
     match value {
         None | Some(JsonValue::Null) => Ok(None),
         Some(JsonValue::Text(text)) => match parse_timestamp_micros(text) {
             Some(instant) => Ok(Some(instant)),
-            None => Err(DeadgateError::new("timestamp does not parse".to_string())),
+            None => Err(StillgateError::new("timestamp does not parse".to_string())),
         },
-        Some(_) => Err(DeadgateError::new("timestamp is not a string".to_string())),
+        Some(_) => Err(StillgateError::new("timestamp is not a string".to_string())),
     }
 }
 
 /// The job records of an execution history export, in file order.
-pub fn load_history(path: &Path) -> Result<Vec<Record>, DeadgateError> {
+pub fn load_history(path: &Path) -> Result<Vec<Record>, StillgateError> {
     let shown = path_text(path);
     let data = read_json_document(path, "history export")?;
     let jobs = match data.get("jobs") {
         Some(JsonValue::List(items)) => items.clone(),
         _ => {
-            return Err(DeadgateError::new(format!(
+            return Err(StillgateError::new(format!(
                 "history export at {shown} carries no jobs list"
             )))
         }
@@ -602,31 +603,31 @@ pub fn load_history(path: &Path) -> Result<Vec<Record>, DeadgateError> {
     let mut records = Vec::new();
     for (position, entry) in jobs.iter().enumerate() {
         if !entry.is_object() {
-            return Err(DeadgateError::new(format!(
+            return Err(StillgateError::new(format!(
                 "history record {position} is not a mapping"
             )));
         }
         let name = match entry.get("name") {
             Some(JsonValue::Text(text)) if !text.is_empty() => text.clone(),
             _ => {
-                return Err(DeadgateError::new(format!(
+                return Err(StillgateError::new(format!(
                     "history record {position} carries a name that is not a non empty string"
                 )))
             }
         };
         let started = parse_timestamp_field(entry.get("started_at")).map_err(|_| {
-            DeadgateError::new(format!(
+            StillgateError::new(format!(
                 "history record {position} carries a timestamp that does not parse"
             ))
         })?;
         let completed = parse_timestamp_field(entry.get("completed_at")).map_err(|_| {
-            DeadgateError::new(format!(
+            StillgateError::new(format!(
                 "history record {position} carries a timestamp that does not parse"
             ))
         })?;
         let status = entry.get("status").cloned().unwrap_or(JsonValue::Null);
         if status.is_text("completed") && started.is_none() && completed.is_none() {
-            return Err(DeadgateError::new(format!(
+            return Err(StillgateError::new(format!(
                 "history record {position} is completed and carries neither a start nor a completion timestamp"
             )));
         }

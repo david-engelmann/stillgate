@@ -2,13 +2,13 @@
 //! rendering written the way the Python dumps with a two space
 //! indent writes it.
 
-use crate::errors::DeadgateError;
+use crate::errors::StillgateError;
 use crate::ingest::{Record, Workflow};
 use crate::jsonvalue::JsonValue;
 use crate::pytext::PyText;
 use crate::reconcile::reconcile;
 
-pub const FORMAT: &str = "deadgate-report/1";
+pub const FORMAT: &str = "stillgate-report/1";
 
 fn status_word(status: &str) -> &str {
     match status {
@@ -39,7 +39,7 @@ pub fn build_report(
     records: &[Record],
     branch: &PyText,
     window: Option<JsonValue>,
-) -> Result<JsonValue, DeadgateError> {
+) -> Result<JsonValue, StillgateError> {
     let checks = reconcile(contexts, workflows, records, branch)?;
     let alive = checks
         .iter()
@@ -249,7 +249,7 @@ fn field_bytes(value: Option<&JsonValue>) -> Vec<u8> {
 /// field in point form can carry a byte no string holds.
 pub fn render_markdown(report: &JsonValue) -> Vec<u8> {
     let branch = field_bytes(report.get("branch"));
-    let mut lines: Vec<Vec<u8>> = vec![b"# deadgate report".to_vec(), Vec::new()];
+    let mut lines: Vec<Vec<u8>> = vec![b"# stillgate report".to_vec(), Vec::new()];
     match report.get("window") {
         Some(JsonValue::Object(_)) => {
             let window = report.get("window").expect("window");

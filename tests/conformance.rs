@@ -55,7 +55,7 @@ fn case_name(case: &JsonValue, fallback: &str) -> String {
 
 fn temp_root(section: &str, index: usize) -> PathBuf {
     let root = std::env::temp_dir().join(format!(
-        "deadgate-conformance-{}-{section}-{index}",
+        "stillgate-conformance-{}-{section}-{index}",
         std::process::id()
     ));
     if root.exists() {
@@ -580,7 +580,7 @@ fn report_cases_hold() {
         let protection_text = protection.to_string_lossy().into_owned();
         let history_text = history.to_string_lossy().into_owned();
         let folder_text = folder.to_string_lossy().into_owned();
-        let run = (|| -> Result<JsonValue, stillgate::DeadgateError> {
+        let run = (|| -> Result<JsonValue, stillgate::StillgateError> {
             let contexts = load_protection(&protection)?;
             let workflows = load_workflows(&folder)?;
             let records = load_history(&history)?;
@@ -797,7 +797,7 @@ fn binary_door_holds() {
         render_json(&report),
         "the binary prints the library rendering"
     );
-    // A refusal at the door exits two with the deadgate line.
+    // A refusal at the door exits two with the stillgate line.
     std::fs::write(
         &protection,
         "{\"required_status_checks\": {\"checks\": [{\"context\": \"a\", \"context\": \"b\"}]}}",

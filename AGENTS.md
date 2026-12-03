@@ -53,8 +53,8 @@ Verify claims from the thing itself. A result is read from the file on disk, the
 <!-- repo annex below this line -->
 
 ## Repo annex
-Deadgate asks whether it ran. Finaltree asks what it ran on, and blindgate asks what it read. The boundary this repo holds is the running itself, and no annex text here widens it.
+Stillgate asks whether it ran. Finaltree asks what it ran on, and blindgate asks what it read. The boundary this repo holds is the running itself, and no annex text here widens it.
 
 The three sources of truth are protection settings, workflow definitions, and execution history. All three are ingested as local exports handed to the tool as files. The tool makes no network call at any point, and the tests make none either. Every fixture in this repo is synthetic and written for this repo, and no real protection payload, workflow file, or run history from a working repository ever enters it.
 
-The local gate is cargo test. The closed round count stands in the README and moves only at a closure, and nowhere else. The repository, crate, and binary stand renamed to stillgate, while pinned formats stand at deadgate-report/1.
+The local gate is cargo test. The closed round count stands in the README and moves only at a closure, and nowhere else. The repository, crate, and binary stand renamed to stillgate, while pinned formats stand at stillgate-report/1.

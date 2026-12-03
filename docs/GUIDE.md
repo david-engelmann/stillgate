@@ -97,7 +97,7 @@ Options
 - `--workflows WORKFLOWS` Path to the directory containing workflow `.yml` and `.yaml` definitions.
 - `--history HISTORY` Path to the execution history JSON export.
 - `--branch BRANCH` Branch covered by the protection export (defaults to `main`).
-- `--json` Emit the `deadgate-report/1` JSON document (default, mutually exclusive with `--markdown`).
+- `--json` Emit the `stillgate-report/1` JSON document (default, mutually exclusive with `--markdown`).
 - `--markdown` Render a Markdown table instead of the JSON document.
 - `--check` Write the report unchanged, then exit `1` when `summary.paper > 0` and `0` when `summary.paper == 0`.
 - `--completions SHELL` Emit shell completion script for `bash`, `zsh`, `fish`, or `powershell` and exit `0`.
@@ -122,11 +122,11 @@ Diagnostic notes attached to `notes`
 - `"path filtered trigger"` Added on a `never_run` check when every producing workflow fires for `--branch` solely through `paths` or `paths-ignore` triggers.
 - `"job carries an if condition"` Added whenever at least one producing job defines a non-empty job-level `if` condition.
 
-## Output Schema (`deadgate-report/1`)
+## Output Schema (`stillgate-report/1`)
 
-By default (or under `--json`), Stillgate emits a deterministic `deadgate-report/1` JSON object (preserving the original wire-format identifier across the repository rename from `deadgate` to `stillgate`)
+By default (or under `--json`), Stillgate emits a deterministic `stillgate-report/1` JSON object
 
-- `format` Always `"deadgate-report/1"`.
+- `format` Always `"stillgate-report/1"`.
 - `branch` Audited branch name.
 - `window` `{"first": "YYYY-MM-DD", "last": "YYYY-MM-DD"}` spanning all timestamps in `--history`, or `null` when history carries no timestamps.
 - `checks` Ordered list of `{ "context", "status", "producers", "last_run_date", "notes" }` entries.

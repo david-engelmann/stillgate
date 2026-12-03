@@ -64,7 +64,7 @@ From a local checkout, `cargo build --release --locked` leaves the binary at `ta
 
 ## Quickstart
 
-Clone this repository to run `stillgate` over the synthetic exports under `examples/` and emit either the Markdown table (`examples/report.md`) or the default `deadgate-report/1` JSON document (`examples/report.json`, retained as the stable wire-format identifier across the rename from `deadgate`).
+Clone this repository to run `stillgate` over the synthetic exports under `examples/` and emit either the Markdown table (`examples/report.md`) or the default `stillgate-report/1` JSON document (`examples/report.json`).
 
 ```sh
 git clone https://github.com/david-engelmann/stillgate.git
@@ -77,7 +77,7 @@ stillgate \
 ```
 
 ```markdown
-# deadgate report
+# stillgate report
 
 Branch main. History window 2026-09-20 to 2026-10-15.
 
@@ -89,7 +89,7 @@ Branch main. History window 2026-09-20 to 2026-10-15.
 | tests / test | tests / test | never ran (path filtered trigger) | never |
 ```
 
-Pass `--json` (or omit `--markdown`) to emit the deterministic `deadgate-report/1` JSON report, pass `--check` to exit `1` whenever `summary.paper > 0`, and pass `--branch <name>` when auditing a branch other than `main`.
+Pass `--json` (or omit `--markdown`) to emit the deterministic `stillgate-report/1` JSON report, pass `--check` to exit `1` whenever `summary.paper > 0`, and pass `--branch <name>` when auditing a branch other than `main`.
 
 ## Exporting Inputs from GitHub
 
@@ -176,7 +176,7 @@ Measured with the `--release` binary on synthetic workflow and history snapshots
 
 Seed is done and the seed commit sits on the local main branch. The contract in CONTRACT.md holds the obligations for this repo, and the seed concept stands as slice 1.
 
-Slice 2 is built on a local branch as the Round 1 work increment. The slice 2 obligations in CONTRACT.md are met by the test suite. Deadgate ingests a branch protection export, a folder of workflow definitions, and an execution history export, all as local files and with no network call at any point, and it reconciles every required status check against the jobs that can produce it for the branch and the records those jobs left behind in the history window. A check that ran to a conclusion reads alive with its last run date, and a check that exists only on paper is named in one of the three paper kinds, no producer, never ran, or skipped only. The rename case reads no producer with the stale date of its last run under the old name standing beside it as the evidence. The two skip shapes are told apart, because a job skipped inside a firing workflow satisfies the requirement without running and reads skipped only, while a path filtered trigger creates no run at all and its check reads never ran with the note standing on it. The report renders as JSON under the format name deadgate-report/1 and as a markdown table from the same facts, deterministic byte for byte on the same inputs, and a committed example under examples shows one check of each kind. AGENTS.md stands in this repo, the canonical template of the program with this repo's annex below its marked line. Pinned formats stand at deadgate-report/1. The Round 1 review fixes recorded in CONTRACT.md tighten the readings the two reviews found loose, so a run now counts toward a check only from the workflow that produces it, a matrix combination counts only in the exact form the matrix generates, branch filters follow the GitHub filter pattern rules in the order they are written, a written filter is never read as no filter, and the path filtered note stands only on a never ran check whose absence the filter explains.
+Slice 2 is built on a local branch as the Round 1 work increment. The slice 2 obligations in CONTRACT.md are met by the test suite. Stillgate ingests a branch protection export, a folder of workflow definitions, and an execution history export, all as local files and with no network call at any point, and it reconciles every required status check against the jobs that can produce it for the branch and the records those jobs left behind in the history window. A check that ran to a conclusion reads alive with its last run date, and a check that exists only on paper is named in one of the three paper kinds, no producer, never ran, or skipped only. The rename case reads no producer with the stale date of its last run under the old name standing beside it as the evidence. The two skip shapes are told apart, because a job skipped inside a firing workflow satisfies the requirement without running and reads skipped only, while a path filtered trigger creates no run at all and its check reads never ran with the note standing on it. The report renders as JSON under the format name stillgate-report/1 and as a markdown table from the same facts, deterministic byte for byte on the same inputs, and a committed example under examples shows one check of each kind. AGENTS.md stands in this repo, the canonical template of the program with this repo's annex below its marked line. Pinned formats stand at stillgate-report/1. The Round 1 review fixes recorded in CONTRACT.md tighten the readings the two reviews found loose, so a run now counts toward a check only from the workflow that produces it, a matrix combination counts only in the exact form the matrix generates, branch filters follow the GitHub filter pattern rules in the order they are written, a written filter is never read as no filter, and the path filtered note stands only on a never ran check whose absence the filter explains.
 
 Closed rounds stand at 28 of 100. Round 1 closed after audit and two-axis review and red team and owner approval, with the review fixes landed on the same branch.
 

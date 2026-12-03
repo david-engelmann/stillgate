@@ -7,8 +7,6 @@ pub struct StillgateError {
     pub message: String,
 }
 
-pub type DeadgateError = StillgateError;
-
 impl StillgateError {
     pub fn new(message: impl Into<String>) -> Self {
         StillgateError {

@@ -32,7 +32,7 @@ fn binary() -> &'static str {
 }
 
 fn temp_root(slug: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("deadgate-cli-{}-{slug}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("stillgate-cli-{}-{slug}", std::process::id()));
     if root.exists() {
         std::fs::remove_dir_all(&root).expect("clear the case folder");
     }

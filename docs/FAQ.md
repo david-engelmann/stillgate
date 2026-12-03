@@ -8,9 +8,6 @@ Security and compliance teams frequently audit branch-protection posture across 
 
 Pass `--check` (`stillgate ... --check`), which prints the full JSON or Markdown report and exits `1` whenever `summary.paper > 0` (`0` when every required check is `alive`). Without `--check`, Stillgate exits `0` on valid inputs so audit pipelines can archive the report before applying custom policy thresholds, reserving exit `2` for malformed inputs, duplicate JSON keys, or unreadable files.
 
-## Why does the report schema still say `deadgate-report/1` and `# deadgate report`?
-
-Stillgate was originally seeded under the name `deadgate`. Preserving `"deadgate-report/1"` in JSON and `# deadgate report` in Markdown keeps downstream consumers and pinned conformance fixtures 100% compatible across the crate and repository rename.
 
 ## How does `no_producer` still know `last_run_date` (`2026-09-20`) after a job rename?
 
