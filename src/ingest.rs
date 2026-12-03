@@ -191,7 +191,9 @@ pub fn load_protection(path: &Path) -> Result<Vec<String>, DeadgateError> {
                 return Err(no_checks_error());
             }
             if let Some(required) = item.get("required_status_checks") {
-                collect_classic_protection_checks(required, &shown, &mut contexts)?;
+                if !matches!(required, JsonValue::Null) {
+                    collect_classic_protection_checks(required, &shown, &mut contexts)?;
+                }
                 continue;
             }
             if !enforcement_is_active(item) {
