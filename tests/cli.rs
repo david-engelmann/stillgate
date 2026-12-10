@@ -23,9 +23,10 @@ use stillgate::jsonvalue::{parse_json, JsonValue};
 /// The usage block the Python parser prints, two lines, as
 /// the argument probes recorded it. The shell's own usage
 /// line must spell exactly this.
-// Mechanical consequence of PORT28-1 and PORT28-4, the binary and usage rename
-// to stillgate and gain -V, --json, --check, and --completions.
-const USAGE_LINE: &str = "usage: stillgate [-h] [-V] --protection PROTECTION --workflows WORKFLOWS\n                 --history HISTORY [--branch BRANCH] [--json] [--markdown]\n                 [--check] [--completions SHELL]\n";
+// Mechanical consequence of PORT28-1, PORT28-4, and PORT29-2: the binary and
+// usage align to stillgate and gain -V, --json, --check, --completions, and
+// --repos.
+const USAGE_LINE: &str = "usage: stillgate [-h] [-V] [--protection PROTECTION --workflows WORKFLOWS\n                 --history HISTORY] [--repos REPOS] [--branch BRANCH]\n                 [--json] [--markdown] [--check] [--completions SHELL]\n";
 
 fn binary() -> &'static str {
     env!("CARGO_BIN_EXE_stillgate")

@@ -18,10 +18,10 @@ const BASH: &str = r#"_stillgate() {
         prev="${cur%%=*}"
         cur="${cur#*=}"
     fi
-    opts="-h --help -V --version --protection --workflows --history --branch --json --markdown --check --completions"
+    opts="-h --help -V --version --protection --workflows --history --repos --branch --json --markdown --check --completions"
 
     case "${prev}" in
-        --protection|--history)
+        --protection|--history|--repos)
             while IFS= read -r line; do COMPREPLY+=("${line}"); done < <(compgen -f -- "${cur}")
             compopt -o filenames 2>/dev/null || true
             return 0
@@ -57,6 +57,7 @@ _stillgate() {
         '--protection=[Branch protection or ruleset export JSON]:file:_files' \
         '--workflows=[Folder of workflow definitions]:directory:_files -/' \
         '--history=[Execution history export JSON]:file:_files' \
+        '--repos=[Offline multi-repo manifest JSON]:file:_files' \
         '--branch=[Branch the protection export covers]:branch:' \
         '(--markdown)--json[Print the JSON rendering]' \
         '(--json)--markdown[Print the Markdown table rendering]' \
@@ -72,6 +73,7 @@ complete -c stillgate -s V -l version -d 'Show version number and exit'
 complete -c stillgate -l protection -r -F -d 'Branch protection or ruleset export JSON'
 complete -c stillgate -l workflows -x -a '(__fish_complete_directories)' -d 'Folder of workflow definitions'
 complete -c stillgate -l history -r -F -d 'Execution history export JSON'
+complete -c stillgate -l repos -r -F -d 'Offline multi-repo manifest JSON'
 complete -c stillgate -l branch -x -d 'Branch the protection export covers'
 complete -c stillgate -l json -d 'Print the JSON rendering'
 complete -c stillgate -l markdown -d 'Print the Markdown table rendering'
@@ -83,7 +85,8 @@ const POWERSHELL: &str = r#"Register-ArgumentCompleter -Native -CommandName stil
     param($wordToComplete, $commandAst, $cursorPosition)
     $flags = @(
         '-h', '--help', '-V', '--version', '--protection', '--workflows',
-        '--history', '--branch', '--json', '--markdown', '--check', '--completions'
+        '--history', '--repos', '--branch', '--json', '--markdown', '--check',
+        '--completions'
     )
     $previous = $commandAst.CommandElements |
         Select-Object -Skip 1 |
@@ -97,7 +100,7 @@ const POWERSHELL: &str = r#"Register-ArgumentCompleter -Native -CommandName stil
             }
         return
     }
-    if ($previous -and $previous.Extent.Text -in @('--protection', '--history')) {
+    if ($previous -and $previous.Extent.Text -in @('--protection', '--history', '--repos')) {
         Get-ChildItem -Path "$wordToComplete*" -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $val = if ($_.FullName -match "[\s']") { "'" + ($_.FullName -replace "'", "''") + "'" } else { $_.FullName }

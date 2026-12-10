@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "name": "test",
+      "workflow_name": "release",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-08T11:00:00Z",
+      "completed_at": "2026-12-08T11:03:00Z"
+    },
+    {
+      "name": "publish-dry-run",
+      "workflow_name": "release",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-11-28T09:00:00Z",
+      "completed_at": "2026-11-28T09:02:00Z"
+    }
+  ]
+}

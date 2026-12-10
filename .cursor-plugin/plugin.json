@@ -1,0 +1,15 @@
+{
+  "name": "stillgate",
+  "version": "0.28.0",
+  "description": "Reconcile required branch-protection checks and Repository Rulesets against workflow definitions and actual CI run history with zero network calls.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/stillgate/",
+  "repository": "https://github.com/david-engelmann/stillgate",
+  "license": "MIT",
+  "keywords": ["ci", "github-actions", "branch-protection", "rulesets", "verification"],
+  "logo": "./docs/media/icon.png",
+  "skills": "./skills/"
+}

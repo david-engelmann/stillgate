@@ -1,0 +1,17 @@
+{
+  "name": "stillgate-marketplace",
+  "owner": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "metadata": {
+    "description": "Offline branch-protection, Rulesets, and CI history reconciliation plugin for stillgate."
+  },
+  "plugins": [
+    {
+      "name": "stillgate",
+      "source": "./",
+      "description": "Reconcile required status checks against CI workflows and run history."
+    }
+  ]
+}

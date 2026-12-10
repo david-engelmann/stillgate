@@ -11,13 +11,20 @@ Stillgate asks whether required branch-protection and ruleset checks actually ra
 
 ## Handbook Contents
 
-- [Operator Guide](GUIDE.md) Step-by-step installation, CLI flags, environment preparation, and copy-pasteable GitHub Actions workflows.
+- [Quickstart and Examples](EXAMPLES.md) Single-repository and multi-repository examples ready to run offline.
+- [WASM Playground](PLAYGROUND.md) Zero-server browser playground presets and local WebAssembly build commands.
+- [Operator Guide](GUIDE.md) Installation, input export commands, App-pinned checks, and day-two usage.
+- [CLI Reference](CLI.md) Complete flag matrix, prefix resolution rules, and exit code contracts.
+- [GitHub Actions and CI](CI.md) Composite GitHub Action, one-step export script, and minimum read-only token scopes.
 - [Architecture](ARCHITECTURE.md) Internal pipeline stages, pure-Rust parser bounds, isolation invariants, and Gate Truth suite boundaries.
-- [Wire Formats](FORMATS.md) Deterministic JSON and human-readable report schemas, status enumerations, and stability rules.
-- [Comparison](COMPARISON.md) Technical comparison against traditional coverage, linters, mutation frameworks, and sibling Gate Truth tools.
-- [FAQ](FAQ.md) Direct answers to common engineering, performance, and CI adoption questions.
+- [Wire Formats](FORMATS.md) Deterministic `stillgate-report/1` and `stillgate-batch-report/1` JSON and Markdown schemas.
+- [Benchmarks](BENCHMARKS.md) Reproducible pure-memory throughput benchmarks (`examples/bench.rs`).
+- [Comparison](COMPARISON.md) Technical comparison against traditional coverage, linters, policy scanners, and sibling Gate Truth tools.
+- [FAQ](FAQ.md) Direct answers to common engineering, App-pinning, and CI adoption questions.
+- [Roadmap](../ROADMAP.md) Shipped milestones and planned post-launch enhancements.
 - [Changelog](../CHANGELOG.md) Release milestone summaries.
 - [Security Policy](../SECURITY.md) Execution model and private vulnerability reporting.
+- [Code of Conduct](../CODE_OF_CONDUCT.md) Community expectations and reporting channels.
 - [Contributing](../CONTRIBUTING.md) Contract-first development rules and exact-final-head local gates.
 
 <p align="center">

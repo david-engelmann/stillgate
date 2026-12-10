@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>stillgate CI Gate Auditor (WASM Playground)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --border: #d0d7de;
+      --text: #0f172a;
+      --muted: #526075;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --alive: #0e7a4d;
+      --alive-bg: rgba(14, 122, 77, 0.13);
+      --skipped: #b45309;
+      --skipped-bg: rgba(180, 83, 9, 0.14);
+      --paper: #c22b2b;
+      --paper-bg: rgba(194, 43, 43, 0.13);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] {
+        --bg: #0b0f14;
+        --surface: #111821;
+        --surface-2: #17212d;
+        --border: #263344;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #10b981;
+        --accent-soft: rgba(16, 185, 129, 0.14);
+        --alive: #34d399;
+        --alive-bg: rgba(52, 211, 153, 0.15);
+        --skipped: #fbbf24;
+        --skipped-bg: rgba(251, 191, 36, 0.15);
+        --paper: #f87171;
+        --paper-bg: rgba(248, 113, 113, 0.15);
+      }
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b0f14;
+      --surface: #111821;
+      --surface-2: #17212d;
+      --border: #263344;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --alive: #34d399;
+      --alive-bg: rgba(52, 211, 153, 0.15);
+      --skipped: #fbbf24;
+      --skipped-bg: rgba(251, 191, 36, 0.15);
+      --paper: #f87171;
+      --paper-bg: rgba(248, 113, 113, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 34px; height: 34px; flex-shrink: 0; }
+    .brand-title { font-weight: 750; font-size: 1.05rem; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 0.82rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, select, input[type="text"] {
+      font: inherit;
+      font-size: 0.84rem;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .btn { cursor: pointer; font-weight: 500; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 650;
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 650;
+    }
+
+    main { max-width: 1420px; margin: 0 auto; padding: 18px 24px 40px; }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .preset-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.86rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 650;
+    }
+    .pill.alive { background: var(--alive-bg); color: var(--alive); }
+    .pill.skipped { background: var(--skipped-bg); color: var(--skipped); }
+    .pill.paper { background: var(--paper-bg); color: var(--paper); }
+    .pill.neutral { background: var(--surface-2); color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .panel-head h2 { margin: 0; font-size: 0.9rem; font-weight: 700; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .tab {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .editor-wrap { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .row-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row-inline label { font-size: 0.82rem; font-weight: 650; color: var(--muted); }
+
+    textarea {
+      width: 100%;
+      min-height: 290px;
+      resize: vertical;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      tab-size: 2;
+    }
+
+    .cards { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .check-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .check-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .check-ctx { font-family: var(--mono); font-weight: 700; font-size: 0.88rem; }
+    .check-meta { font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; }
+    .note-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    pre {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .err-box {
+      margin: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--paper);
+      background: var(--paper-bg);
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.83rem;
+    }
+
+    .cli-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .cli-box code { font-family: var(--mono); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 64 64" role="img" aria-label="stillgate">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+        <path d="M18 32 H26 L30 20 L36 44 L40 32 H46" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="46" cy="32" r="3.5" fill="#f59e0b"/>
+      </svg>
+      <div>
+        <div class="brand-title">stillgate Zero-Server WASM Playground</div>
+        <div class="brand-sub">Offline branch-protection, Rulesets, and App-pinned CI check auditing in browser memory</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a class="btn" href="../">Handbook</a>
+      <a class="btn" href="https://github.com/david-engelmann/stillgate">GitHub</a>
+      <button class="btn" id="theme-btn" type="button">Theme: Auto</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="preset-bar" id="presets">
+      <span class="preset-label">Presets</span>
+    </div>
+
+    <div class="status-strip">
+      <div class="row-inline" id="summary-pills">
+        <span class="pill neutral">Loading WASM engine...</span>
+      </div>
+      <div class="row-inline">
+        <span class="pill neutral" id="timing-pill">-- ms</span>
+        <span class="pill neutral" id="exit-pill">--check exit --</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Inputs (Zero Network Calls)</h2>
+          <div class="row-inline">
+            <label for="branch-input">--branch</label>
+            <input id="branch-input" type="text" value="main" size="14">
+            <button class="btn primary" id="run-btn" type="button">Reconcile</button>
+          </div>
+        </div>
+        <div class="tabs" id="input-tabs">
+          <button class="tab active" data-tab="protection" type="button">protection.json</button>
+          <button class="tab" data-tab="workflow" type="button">.github/workflows/</button>
+          <button class="tab" data-tab="history" type="button">history.json</button>
+        </div>
+        <div class="editor-wrap">
+          <div id="wf-controls" class="row-inline" style="display:none;">
+            <label for="wf-select">Workflow file</label>
+            <select id="wf-select"></select>
+            <button class="btn" id="add-wf-btn" type="button">+ New Workflow</button>
+          </div>
+          <textarea id="editor" spellcheck="false"></textarea>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Reconciliation Report</h2>
+          <div class="row-inline">
+            <button class="btn active" data-view="cards" type="button">Verdicts</button>
+            <button class="btn" data-view="markdown" type="button">Markdown</button>
+            <button class="btn" data-view="json" type="button">JSON</button>
+          </div>
+        </div>
+        <div id="output-area"></div>
+      </section>
+    </div>
+
+    <div class="cli-box">
+      <code id="cli-cmd">stillgate --protection protection.json --workflows .github/workflows --history history.json --branch main --markdown --check</code>
+      <button class="btn" id="copy-cli-btn" type="button">Copy CLI</button>
+    </div>
+  </main>
+
+  <script type="module">
+    import init, { evaluate_playground } from "./stillgate_playground.js";
+
+    const PRESETS = [
+      {
+        id: "classic",
+        label: "1. Classic 4-Verdict Catch",
+        branch: "main",
+        protection: JSON.stringify({
+          enforce_admins: { enabled: true },
+          required_status_checks: {
+            strict: true,
+            checks: [
+              { app_id: 15368, context: "ci / build" },
+              { app_id: 15368, context: "ci / lint" },
+              { app_id: 15368, context: "ci / package" },
+              { app_id: 15368, context: "tests / test" }
+            ]
+          }
+        }, null, 2),
+        workflows: {
+          "ci.yml": "name: ci\n\non:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test --locked\n\n  lint:\n    runs-on: ubuntu-latest\n    if: github.event_name == 'pull_request'\n    steps:\n      - run: cargo clippy\n\n  bundle:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo package --locked\n",
+          "tests.yml": "name: tests\n\non:\n  pull_request:\n    branches: [main]\n    paths: [\"src/**\"]\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n"
+        },
+        history: JSON.stringify({
+          jobs: [
+            { name: "package", workflow_name: "ci", status: "completed", conclusion: "success", started_at: "2026-09-20T09:00:00Z", completed_at: "2026-09-20T09:05:00Z" },
+            { name: "build", workflow_name: "ci", status: "completed", conclusion: "success", started_at: "2026-10-15T09:00:00Z", completed_at: "2026-10-15T09:04:00Z" },
+            { name: "lint", workflow_name: "ci", status: "completed", conclusion: "skipped", started_at: "2026-10-15T09:00:10Z", completed_at: "2026-10-15T09:00:11Z" }
+          ]
+        }, null, 2)
+      },
+      {
+        id: "app-pinned",
+        label: "2. App-Pinned Check (integration_id)",
+        branch: "main",
+        protection: JSON.stringify([
+          {
+            type: "required_status_checks",
+            parameters: {
+              required_status_checks: [
+                { context: "ci / build", integration_id: 15368 },
+                { context: "knowledge-review", integration_id: 4201 },
+                { context: "security-bot", integration_id: 8810 }
+              ]
+            }
+          }
+        ], null, 2),
+        workflows: {
+          "ci.yml": "name: ci\non:\n  push:\n    branches: [main]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+        },
+        history: JSON.stringify({
+          jobs: [
+            { name: "build", workflow_name: "ci", status: "completed", conclusion: "success", started_at: "2026-12-08T09:00:00Z", completed_at: "2026-12-08T09:02:00Z" }
+          ],
+          check_runs: [
+            { name: "knowledge-review", status: "completed", conclusion: "success", started_at: "2026-12-08T09:05:00Z", completed_at: "2026-12-08T09:06:00Z", app: { id: 4201, slug: "knowledge-reviewer" } },
+            { name: "security-bot", status: "completed", conclusion: "success", started_at: "2026-12-08T09:05:00Z", completed_at: "2026-12-08T09:06:00Z", app: { id: 9999, slug: "wrong-app-spoof" } }
+          ]
+        }, null, 2)
+      },
+      {
+        id: "rename-trap",
+        label: "3. Renamed Job Trap",
+        branch: "main",
+        protection: JSON.stringify({
+          required_status_checks: { checks: [{ context: "release / verify-tarball" }] }
+        }, null, 2),
+        workflows: {
+          "release.yml": "name: release\non:\n  push:\n    branches: [main]\njobs:\n  verify-package:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+        },
+        history: JSON.stringify({
+          jobs: [
+            { name: "verify-tarball", workflow_name: "release", status: "completed", conclusion: "success", started_at: "2026-11-12T14:00:00Z", completed_at: "2026-11-12T14:03:00Z" }
+          ]
+        }, null, 2)
+      },
+      {
+        id: "skipped-if",
+        label: "4. Skipped if: Illusion",
+        branch: "main",
+        protection: JSON.stringify({
+          required_status_checks: { checks: [{ context: "ci / security-scan" }] }
+        }, null, 2),
+        workflows: {
+          "ci.yml": "name: ci\non:\n  pull_request:\n    branches: [main]\njobs:\n  security-scan:\n    if: github.actor == 'release-bot'\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo scan\n"
+        },
+        history: JSON.stringify({
+          jobs: [
+            { name: "security-scan", workflow_name: "ci", status: "completed", conclusion: "skipped", started_at: "2026-12-09T10:00:00Z", completed_at: "2026-12-09T10:00:01Z" }
+          ]
+        }, null, 2)
+      },
+      {
+        id: "matrix-queue",
+        label: "5. Matrix + merge_group",
+        branch: "main",
+        protection: JSON.stringify([
+          {
+            type: "required_status_checks",
+            parameters: {
+              required_status_checks: [
+                { context: "queue / test (ubuntu, 1.82)", integration_id: 15368 },
+                { context: "queue / test (macos, 1.82)", integration_id: 15368 }
+              ]
+            }
+          }
+        ], null, 2),
+        workflows: {
+          "queue.yml": "name: queue\non:\n  merge_group:\n    branches: [main]\njobs:\n  test:\n    strategy:\n      matrix:\n        os: [ubuntu, macos]\n        rust: ['1.82']\n      exclude:\n        - os: macos\n          rust: '1.82'\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n"
+        },
+        history: JSON.stringify({
+          jobs: [
+            { name: "test (ubuntu, 1.82)", workflow_name: "queue", status: "completed", conclusion: "success", started_at: "2026-12-09T12:00:00Z", completed_at: "2026-12-09T12:03:00Z" }
+          ]
+        }, null, 2)
+      },
+      {
+        id: "dup-key",
+        label: "6. Duplicate JSON Key Refusal",
+        branch: "main",
+        protection: "{\n  \"required_status_checks\": {\n    \"checks\": [\n      {\"context\": \"real-check\", \"context\": \"shadowed-check\"}\n    ]\n  }\n}",
+        workflows: {
+          "ci.yml": "name: ci\non: push\njobs:\n  real-check:\n    runs-on: ubuntu-latest\n"
+        },
+        history: "{ \"jobs\": [] }"
+      }
+    ];
+
+    let state = {
+      presetId: "classic",
+      branch: "main",
+      protection: "",
+      workflows: {},
+      history: "",
+      activeTab: "protection",
+      activeWorkflow: "ci.yml",
+      view: "cards",
+      lastResult: null,
+      theme: "auto"
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const editorEl = $("editor");
+    const branchEl = $("branch-input");
+    const wfControls = $("wf-controls");
+    const wfSelect = $("wf-select");
+
+    function loadPreset(preset) {
+      state.presetId = preset.id;
+      state.branch = preset.branch;
+      state.protection = preset.protection;
+      state.workflows = { ...preset.workflows };
+      state.history = preset.history;
+      state.activeWorkflow = Object.keys(state.workflows)[0] || "ci.yml";
+      branchEl.value = state.branch;
+      renderPresets();
+      syncEditorFromState();
+      runReconcile();
+    }
+
+    function saveEditorToState() {
+      state.branch = branchEl.value || "main";
+      if (state.activeTab === "protection") {
+        state.protection = editorEl.value;
+      } else if (state.activeTab === "history") {
+        state.history = editorEl.value;
+      } else {
+        state.workflows[state.activeWorkflow] = editorEl.value;
+      }
+    }
+
+    function syncEditorFromState() {
+      if (state.activeTab === "workflow") {
+        wfControls.style.display = "flex";
+        wfSelect.innerHTML = "";
+        for (const fname of Object.keys(state.workflows).sort()) {
+          const opt = document.createElement("option");
+          opt.value = fname;
+          opt.textContent = fname;
+          if (fname === state.activeWorkflow) opt.selected = true;
+          wfSelect.appendChild(opt);
+        }
+        editorEl.value = state.workflows[state.activeWorkflow] || "";
+      } else {
+        wfControls.style.display = "none";
+        editorEl.value = state.activeTab === "protection" ? state.protection : state.history;
+      }
+      $("cli-cmd").textContent =
+        `stillgate --protection protection.json --workflows .github/workflows --history history.json --branch ${state.branch} --markdown --check`;
+    }
+
+    function renderPresets() {
+      const bar = $("presets");
+      bar.querySelectorAll("button").forEach((b) => b.remove());
+      for (const p of PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn" + (p.id === state.presetId ? " active" : "");
+        btn.textContent = p.label;
+        btn.addEventListener("click", () => loadPreset(p));
+        bar.appendChild(btn);
+      }
+    }
+
+    function statusClass(status) {
+      if (status === "alive") return "alive";
+      if (status === "skipped_only") return "skipped";
+      return "paper";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderOutput() {
+      const area = $("output-area");
+      const pills = $("summary-pills");
+      const exitPill = $("exit-pill");
+      const res = state.lastResult;
+      if (!res) return;
+
+      if (!res.ok) {
+        pills.innerHTML = `<span class="pill paper">REFUSED (Exit 2)</span>`;
+        exitPill.className = "pill paper";
+        exitPill.textContent = "--check exit 2";
+        area.innerHTML = `<div class="err-box">${escapeHtml(res.error)}</div>`;
+        return;
+      }
+
+      const sum = res.report.summary || { required: 0, alive: 0, paper: 0 };
+      pills.innerHTML = `
+        <span class="pill neutral">${sum.required} required</span>
+        <span class="pill alive">${sum.alive} alive</span>
+        <span class="pill ${sum.paper > 0 ? "paper" : "alive"}">${sum.paper} on paper</span>
+        <span class="pill neutral">${res.report.format}</span>
+      `;
+      exitPill.className = "pill " + (res.check_exit_code === 0 ? "alive" : "paper");
+      exitPill.textContent = `--check exit ${res.check_exit_code}`;
+
+      if (state.view === "markdown") {
+        area.innerHTML = `<div class="cards"><pre>${escapeHtml(res.markdown_report)}</pre></div>`;
+      } else if (state.view === "json") {
+        area.innerHTML = `<div class="cards"><pre>${escapeHtml(res.json_report)}</pre></div>`;
+      } else {
+        const cards = (res.report.checks || []).map((chk) => {
+          const cls = statusClass(chk.status);
+          const producers = (chk.producers || []).length
+            ? chk.producers.map((p) => `${p.workflow} / ${p.job_name} (${p.file})`).join(", ")
+            : (chk.notes || []).some((n) => n.startsWith("app pinned check"))
+              ? "GitHub App Check Run"
+              : (chk.notes || []).includes("external status check")
+                ? "External Status / Check Run"
+                : "none";
+          const notes = (chk.notes || [])
+            .map((n) => `<span class="note-tag">${escapeHtml(n)}</span>`)
+            .join(" ");
+          return `
+            <div class="check-card">
+              <div class="check-top">
+                <span class="check-ctx">${escapeHtml(chk.context)}</span>
+                <span class="pill ${cls}">${escapeHtml(chk.status)}</span>
+              </div>
+              <div class="check-meta">
+                <span>Producer: <strong>${escapeHtml(producers)}</strong></span>
+                <span>Last ran: <strong>${escapeHtml(chk.last_run_date || "never")}</strong></span>
+              </div>
+              ${notes ? `<div class="row-inline">${notes}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+        area.innerHTML = `<div class="cards">${cards}</div>`;
+      }
+    }
+
+    function runReconcile() {
+      saveEditorToState();
+      const t0 = performance.now();
+      const raw = evaluate_playground(JSON.stringify({
+        branch: state.branch,
+        protection: state.protection,
+        workflows: state.workflows,
+        history: state.history
+      }));
+      const dt = (performance.now() - t0).toFixed(2);
+      $("timing-pill").textContent = `${dt} ms (WASM)`;
+      state.lastResult = JSON.parse(raw);
+      renderOutput();
+    }
+
+    $("input-tabs").querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        saveEditorToState();
+        state.activeTab = tab.dataset.tab;
+        $("input-tabs").querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+        syncEditorFromState();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.view = btn.dataset.view;
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderOutput();
+      });
+    });
+
+    wfSelect.addEventListener("change", () => {
+      saveEditorToState();
+      state.activeWorkflow = wfSelect.value;
+      syncEditorFromState();
+    });
+
+    $("add-wf-btn").addEventListener("click", () => {
+      saveEditorToState();
+      let idx = Object.keys(state.workflows).length + 1;
+      let name = `extra_${idx}.yml`;
+      while (state.workflows[name]) { idx += 1; name = `extra_${idx}.yml`; }
+      state.workflows[name] = "name: extra\non: push\njobs:\n  check:\n    runs-on: ubuntu-latest\n";
+      state.activeWorkflow = name;
+      syncEditorFromState();
+      runReconcile();
+    });
+
+    $("run-btn").addEventListener("click", runReconcile);
+    editorEl.addEventListener("input", runReconcile);
+    branchEl.addEventListener("input", () => {
+      saveEditorToState();
+      syncEditorFromState();
+      runReconcile();
+    });
+
+    $("copy-cli-btn").addEventListener("click", () => {
+      navigator.clipboard?.writeText($("cli-cmd").textContent);
+      $("copy-cli-btn").textContent = "Copied";
+      setTimeout(() => { $("copy-cli-btn").textContent = "Copy CLI"; }, 1200);
+    });
+
+    $("theme-btn").addEventListener("click", () => {
+      const order = ["auto", "dark", "light"];
+      const next = order[(order.indexOf(state.theme) + 1) % order.length];
+      state.theme = next;
+      document.documentElement.dataset.theme = next;
+      $("theme-btn").textContent = `Theme: ${next[0].toUpperCase()}${next.slice(1)}`;
+    });
+
+    await init();
+    loadPreset(PRESETS[0]);
+  </script>
+</body>
+</html>

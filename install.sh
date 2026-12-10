@@ -33,7 +33,7 @@ OS="$(uname -s)"
 ARCH="$(uname -m)"
 
 case "$OS" in
-    Linux) OS_PART="unknown-linux-gnu" ;;
+    Linux) OS_PART="unknown-linux-musl" ;;
     Darwin) OS_PART="apple-darwin" ;;
     *)
         echo "stillgate install error, unsupported operating system '$OS' (use Cargo or Windows zip release)" >&2
@@ -102,8 +102,17 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if ! curl -fsSL "${BASE_URL}/${ARCHIVE}" -o "${TMP_DIR}/${ARCHIVE}"; then
-    echo "stillgate install error, prebuilt archive ${ARCHIVE} is not available at ${BASE_URL} (build from source with cargo install --git https://github.com/${REPO} --locked)" >&2
-    exit 1
+    if [ "$OS" = "Linux" ] && [ "$OS_PART" = "unknown-linux-musl" ]; then
+        TARGET="${ARCH_PART}-unknown-linux-gnu"
+        ARCHIVE="${BIN}-${TAG}-${TARGET}.tar.gz"
+        if ! curl -fsSL "${BASE_URL}/${ARCHIVE}" -o "${TMP_DIR}/${ARCHIVE}"; then
+            echo "stillgate install error, prebuilt archive ${ARCHIVE} is not available at ${BASE_URL} (build from source with cargo install --git https://github.com/${REPO} --locked)" >&2
+            exit 1
+        fi
+    else
+        echo "stillgate install error, prebuilt archive ${ARCHIVE} is not available at ${BASE_URL} (build from source with cargo install --git https://github.com/${REPO} --locked)" >&2
+        exit 1
+    fi
 fi
 
 if ! curl -fsSL "${BASE_URL}/${ARCHIVE}.sha256" -o "${TMP_DIR}/${ARCHIVE}.sha256"; then

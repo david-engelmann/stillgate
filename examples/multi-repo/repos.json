@@ -1,0 +1,18 @@
+{
+  "repos": [
+    {
+      "repo": "example-org/service-alpha",
+      "branch": "main",
+      "protection": "service-alpha/protection.json",
+      "workflows": "service-alpha/workflows",
+      "history": "service-alpha/history.json"
+    },
+    {
+      "repo": "example-org/service-beta",
+      "branch": "release",
+      "protection": "service-beta/protection.json",
+      "workflows": "service-beta/workflows",
+      "history": "service-beta/history.json"
+    }
+  ]
+}

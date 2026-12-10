@@ -1,0 +1,11 @@
+[
+  {
+    "type": "required_status_checks",
+    "parameters": {
+      "required_status_checks": [
+        {"context": "ci / build", "integration_id": 15368},
+        {"context": "knowledge-review", "integration_id": 4201}
+      ]
+    }
+  }
+]

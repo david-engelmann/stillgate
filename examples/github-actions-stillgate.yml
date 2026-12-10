@@ -1,0 +1,44 @@
+name: stillgate-audit
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  statuses: read
+
+jobs:
+  audit-current-repo:
+    name: Reconcile required checks on main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconcile current repository
+        uses: david-engelmann/stillgate@v0.28.0
+        with:
+          repo: ${{ github.repository }}
+          branch: main
+          workflows: .github/workflows
+          token: ${{ secrets.BRANCH_PROTECTION_READ_TOKEN || github.token }}
+          check: "true"
+          report-out: stillgate-report.json
+
+  audit-org-repos:
+    name: Nightly multi-repo reconciliation
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reconcile multiple repositories
+        uses: david-engelmann/stillgate@v0.28.0
+        with:
+          repos: |
+            example-org/service-alpha:main
+            example-org/service-beta:release
+          token: ${{ secrets.ORG_READ_TOKEN }}
+          check: "true"
+          format: markdown
+          report-out: stillgate-batch-report.md

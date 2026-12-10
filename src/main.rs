@@ -14,14 +14,19 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use stillgate::ingest::{history_window, load_history, load_protection, load_workflows};
+use stillgate::ingest::{
+    history_window_full, load_history_full, load_manifest, load_protection_checks, load_workflows,
+};
 use stillgate::jsonvalue::JsonValue;
 use stillgate::pytext::PyText;
-use stillgate::report::{build_report, render_json, render_markdown};
+use stillgate::report::{
+    build_batch_report, build_report_full, render_batch_markdown, render_json, render_markdown,
+    RepoAudit,
+};
 
-const USAGE: &str = "usage: stillgate [-h] [-V] --protection PROTECTION --workflows WORKFLOWS\n                 --history HISTORY [--branch BRANCH] [--json] [--markdown]\n                 [--check] [--completions SHELL]";
+const USAGE: &str = "usage: stillgate [-h] [-V] [--protection PROTECTION --workflows WORKFLOWS\n                 --history HISTORY] [--repos REPOS] [--branch BRANCH]\n                 [--json] [--markdown] [--check] [--completions SHELL]";
 
-const HELP_TAIL: &str = "\n\nReconcile required status checks against the jobs CI actually executes and the\nhistory it left behind.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         show program's version number and exit\n  --protection PROTECTION\n                        branch protection or ruleset export, JSON\n  --workflows WORKFLOWS\n                        folder of workflow definitions\n  --history HISTORY     execution history export, JSON\n  --branch BRANCH       branch the protection export covers\n  --json                print the JSON rendering (default)\n  --markdown            print the markdown rendering instead of the JSON\n                        rendering\n  --check               exit 1 when the report names at least one paper check\n  --completions SHELL   print shell completion script for bash, zsh, fish, or\n                        powershell and exit\n";
+const HELP_TAIL: &str = "\n\nReconcile required status checks against the jobs CI actually executes and the\nhistory it left behind.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         show program's version number and exit\n  --protection PROTECTION\n                        branch protection or ruleset export, JSON\n  --workflows WORKFLOWS\n                        folder of workflow definitions\n  --history HISTORY     execution history export, JSON\n  --repos REPOS         offline multi-repo manifest, JSON\n  --branch BRANCH       branch the protection export covers\n  --json                print the JSON rendering (default)\n  --markdown            print the markdown rendering instead of the JSON\n                        rendering\n  --check               exit 1 when the report names at least one paper check\n  --completions SHELL   print shell completion script for bash, zsh, fish, or\n                        powershell and exit\n";
 
 const WRITE_REFUSAL: &str = "stillgate: the report cannot be written";
 
@@ -32,6 +37,7 @@ enum LongOption {
     Protection,
     Workflows,
     History,
+    Repos,
     Branch,
     Json,
     Markdown,
@@ -39,12 +45,13 @@ enum LongOption {
     Completions,
 }
 
-const LONG_OPTIONS: [(&[u8], LongOption); 10] = [
+const LONG_OPTIONS: [(&[u8], LongOption); 11] = [
     (b"help", LongOption::Help),
     (b"version", LongOption::Version),
     (b"protection", LongOption::Protection),
     (b"workflows", LongOption::Workflows),
     (b"history", LongOption::History),
+    (b"repos", LongOption::Repos),
     (b"branch", LongOption::Branch),
     (b"json", LongOption::Json),
     (b"markdown", LongOption::Markdown),
@@ -62,6 +69,11 @@ enum Outcome {
         workflows: PathBuf,
         history: PathBuf,
         branch: PyText,
+        markdown: bool,
+        check: bool,
+    },
+    Batch {
+        repos: PathBuf,
         markdown: bool,
         check: bool,
     },
@@ -141,6 +153,7 @@ fn parse(words: Vec<OsString>) -> Outcome {
     let mut protection: Option<PathBuf> = None;
     let mut workflows: Option<PathBuf> = None;
     let mut history: Option<PathBuf> = None;
+    let mut repos: Option<PathBuf> = None;
     let mut branch: Option<PyText> = None;
     let mut json = false;
     let mut markdown = false;
@@ -232,6 +245,7 @@ fn parse(words: Vec<OsString>) -> Outcome {
                 LongOption::Protection
                 | LongOption::Workflows
                 | LongOption::History
+                | LongOption::Repos
                 | LongOption::Branch => {
                     let (value_word, value_bytes, step) = match explicit {
                         Some(value) => (None, value.to_vec(), 1),
@@ -252,6 +266,7 @@ fn parse(words: Vec<OsString>) -> Outcome {
                         match option {
                             LongOption::Protection => protection = Some(path),
                             LongOption::Workflows => workflows = Some(path),
+                            LongOption::Repos => repos = Some(path),
                             _ => history = Some(path),
                         }
                     }
@@ -287,6 +302,7 @@ fn parse(words: Vec<OsString>) -> Outcome {
         if protection.is_some()
             || workflows.is_some()
             || history.is_some()
+            || repos.is_some()
             || branch.is_some()
             || json
             || markdown
@@ -295,6 +311,16 @@ fn parse(words: Vec<OsString>) -> Outcome {
             return Outcome::UsageRefusal;
         }
         return Outcome::Completions(shell);
+    }
+    if let Some(repos_path) = repos {
+        if protection.is_some() || workflows.is_some() || history.is_some() || branch.is_some() {
+            return Outcome::UsageRefusal;
+        }
+        return Outcome::Batch {
+            repos: repos_path,
+            markdown,
+            check,
+        };
     }
     match (protection, workflows, history) {
         (Some(protection), Some(workflows), Some(history)) => Outcome::Run {
@@ -309,6 +335,13 @@ fn parse(words: Vec<OsString>) -> Outcome {
     }
 }
 
+fn paper_count(report: &JsonValue) -> i64 {
+    match report.get("summary").and_then(|s| s.get("paper")) {
+        Some(JsonValue::Int(count)) => *count,
+        _ => 0,
+    }
+}
+
 fn run(
     protection: &Path,
     workflows: &Path,
@@ -316,20 +349,48 @@ fn run(
     branch: &PyText,
     markdown: bool,
 ) -> Result<(Vec<u8>, i64), String> {
-    let contexts = load_protection(protection).map_err(|error| error.message)?;
+    let checks = load_protection_checks(protection).map_err(|error| error.message)?;
     let workflow_list = load_workflows(workflows).map_err(|error| error.message)?;
-    let records = load_history(history).map_err(|error| error.message)?;
-    let window = history_window(&records);
-    let report = build_report(&contexts, &workflow_list, &records, branch, window)
+    let full_history = load_history_full(history).map_err(|error| error.message)?;
+    let window = history_window_full(&full_history);
+    let report = build_report_full(&checks, &workflow_list, &full_history, branch, window)
         .map_err(|error| error.message)?;
-    let paper = match report.get("summary").and_then(|s| s.get("paper")) {
-        Some(JsonValue::Int(count)) => *count,
-        _ => 0,
-    };
+    let paper = paper_count(&report);
     let rendered = if markdown {
         render_markdown(&report)
     } else {
         render_json(&report).into_bytes()
+    };
+    Ok((rendered, paper))
+}
+
+fn run_batch(repos_path: &Path, markdown: bool) -> Result<(Vec<u8>, i64), String> {
+    let entries = load_manifest(repos_path).map_err(|error| error.message)?;
+    let mut audits = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let checks = load_protection_checks(&entry.protection).map_err(|error| error.message)?;
+        let workflow_list = load_workflows(&entry.workflows).map_err(|error| error.message)?;
+        let full_history = load_history_full(&entry.history).map_err(|error| error.message)?;
+        let window = history_window_full(&full_history);
+        let report = build_report_full(
+            &checks,
+            &workflow_list,
+            &full_history,
+            &entry.branch,
+            window,
+        )
+        .map_err(|error| error.message)?;
+        audits.push(RepoAudit {
+            repo: entry.repo,
+            report,
+        });
+    }
+    let batch = build_batch_report(&audits);
+    let paper = paper_count(&batch);
+    let rendered = if markdown {
+        render_batch_markdown(&batch)
+    } else {
+        render_json(&batch).into_bytes()
     };
     Ok((rendered, paper))
 }
@@ -389,21 +450,33 @@ fn main() -> ExitCode {
             branch,
             markdown,
             check,
-        } => match run(&protection, &workflows, &history, &branch, markdown) {
-            Ok((rendered, paper)) => {
-                if !write_stdout(&rendered) {
-                    write_stderr(format!("{WRITE_REFUSAL}\n").as_bytes());
-                    ExitCode::from(2)
-                } else if check && paper > 0 {
-                    ExitCode::from(1)
-                } else {
-                    ExitCode::from(0)
-                }
-            }
-            Err(message) => {
-                write_stderr(format!("stillgate: {message}\n").as_bytes());
+        } => emit_outcome(
+            run(&protection, &workflows, &history, &branch, markdown),
+            check,
+        ),
+        Outcome::Batch {
+            repos,
+            markdown,
+            check,
+        } => emit_outcome(run_batch(&repos, markdown), check),
+    }
+}
+
+fn emit_outcome(result: Result<(Vec<u8>, i64), String>, check: bool) -> ExitCode {
+    match result {
+        Ok((rendered, paper)) => {
+            if !write_stdout(&rendered) {
+                write_stderr(format!("{WRITE_REFUSAL}\n").as_bytes());
                 ExitCode::from(2)
+            } else if check && paper > 0 {
+                ExitCode::from(1)
+            } else {
+                ExitCode::from(0)
             }
-        },
+        }
+        Err(message) => {
+            write_stderr(format!("stillgate: {message}\n").as_bytes());
+            ExitCode::from(2)
+        }
     }
 }

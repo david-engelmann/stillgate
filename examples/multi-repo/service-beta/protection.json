@@ -1,0 +1,8 @@
+{
+  "required_status_checks": {
+    "checks": [
+      {"context": "release / test", "app_id": 15368},
+      {"context": "release / publish-dry-run", "app_id": 15368}
+    ]
+  }
+}

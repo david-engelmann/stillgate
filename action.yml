@@ -1,0 +1,225 @@
+name: stillgate
+description: Reconcile required branch-protection checks and rulesets against workflow definitions and actual CI run history.
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  protection:
+    description: Path to local branch protection or Repository Rulesets JSON export (offline single-repo mode).
+    required: false
+    default: ""
+  workflows:
+    description: Path to local workflows directory (default .github/workflows in offline mode or local override).
+    required: false
+    default: ""
+  history:
+    description: Path to local job, check_runs, and statuses history JSON export (offline single-repo mode).
+    required: false
+    default: ""
+  repos-manifest:
+    description: Path to local offline multi-repo repos.json manifest (offline --repos mode).
+    required: false
+    default: ""
+  branch:
+    description: Target branch covered by protection export (default main).
+    required: false
+    default: main
+  repo:
+    description: GitHub repository owner/repo for one-step read-only export + audit mode.
+    required: false
+    default: ""
+  repos:
+    description: Newline- or comma-separated owner/repo[:branch] entries for one-step multi-repo export + audit mode.
+    required: false
+    default: ""
+  token:
+    description: Read-only GitHub token used only when repo or repos is set (requires contents, actions, checks, statuses read, plus administration read on private repos).
+    required: false
+    default: ${{ github.token }}
+  runs:
+    description: Number of recent workflow runs to inspect in one-step export mode.
+    required: false
+    default: "30"
+  commits:
+    description: Number of recent branch commits to inspect for check_runs and statuses in one-step export mode.
+    required: false
+    default: "10"
+  check:
+    description: Exit 1 when any required check exists only on paper.
+    required: false
+    default: "true"
+  format:
+    description: Output format to write to report-out (json or markdown).
+    required: false
+    default: json
+  report-out:
+    description: Optional output path for the deterministic report file.
+    required: false
+    default: ""
+  version:
+    description: Release tag of stillgate to install (or latest).
+    required: false
+    default: v0.28.0
+  summary:
+    description: Append Markdown reconciliation table to GITHUB_STEP_SUMMARY when true.
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: Exit code returned by stillgate (0 clean or check disabled, 1 paper check found under check, 2 refusal).
+    value: ${{ steps.run.outputs.exit_code }}
+  summary:
+    description: Compact summary string of check counts.
+    value: ${{ steps.run.outputs.summary }}
+  report-json:
+    description: Path to the generated stillgate JSON report file.
+    value: ${{ steps.run.outputs.report_json }}
+  report-markdown:
+    description: Path to the generated stillgate Markdown report file.
+    value: ${{ steps.run.outputs.report_markdown }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install stillgate binary
+      shell: bash
+      env:
+        STILLGATE_VERSION: ${{ inputs.version }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -eu
+        REQ_VER="${STILLGATE_VERSION#v}"
+        NEED_INSTALL=1
+        if command -v stillgate >/dev/null 2>&1; then
+          HAVE_VER="$(stillgate --version 2>/dev/null | awk '{print $2}' || true)"
+          if [ "$STILLGATE_VERSION" != "latest" ] && [ "$HAVE_VER" = "$REQ_VER" ]; then
+            NEED_INSTALL=0
+          fi
+        fi
+        if [ "$NEED_INSTALL" -eq 1 ]; then
+          INSTALL_DIR="${RUNNER_TEMP:-/tmp}/stillgate-bin-${STILLGATE_VERSION}"
+          mkdir -p "$INSTALL_DIR"
+          STILLGATE_INSTALL_DIR="$INSTALL_DIR" sh "$ACTION_PATH/install.sh"
+          echo "$INSTALL_DIR" >> "$GITHUB_PATH"
+          export PATH="$INSTALL_DIR:$PATH"
+        fi
+        stillgate --version
+
+    - name: Run stillgate reconciliation
+      id: run
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PROTECTION: ${{ inputs.protection }}
+        INPUT_WORKFLOWS: ${{ inputs.workflows }}
+        INPUT_HISTORY: ${{ inputs.history }}
+        INPUT_REPOS_MANIFEST: ${{ inputs.repos-manifest }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_REPOS: ${{ inputs.repos }}
+        GH_TOKEN: ${{ inputs.token }}
+        INPUT_RUNS: ${{ inputs.runs }}
+        INPUT_COMMITS: ${{ inputs.commits }}
+        INPUT_CHECK: ${{ inputs.check }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_REPORT_OUT: ${{ inputs.report-out }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -eu
+        WORK_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/stillgate-work-XXXXXX")"
+        JSON_PATH="$(mktemp "${RUNNER_TEMP:-/tmp}/stillgate-report-XXXXXX.json")"
+        MD_PATH="$(mktemp "${RUNNER_TEMP:-/tmp}/stillgate-report-XXXXXX.md")"
+
+        BASE_ARGS=()
+        if [ -n "$INPUT_REPOS" ]; then
+          REPOS_FILE="$WORK_DIR/targets.txt"
+          printf '%s\n' "$INPUT_REPOS" > "$REPOS_FILE"
+          sh "$ACTION_PATH/scripts/stillgate-export.sh" \
+            --repos-file "$REPOS_FILE" \
+            --out "$WORK_DIR/export" \
+            --runs "$INPUT_RUNS" \
+            --commits "$INPUT_COMMITS" \
+            --export-only
+          BASE_ARGS=(--repos "$WORK_DIR/export/repos.json")
+        elif [ -n "$INPUT_REPO" ]; then
+          EXPORT_ARGS=(
+            --repo "$INPUT_REPO"
+            --branch "$INPUT_BRANCH"
+            --out "$WORK_DIR/export"
+            --runs "$INPUT_RUNS"
+            --commits "$INPUT_COMMITS"
+            --export-only
+          )
+          if [ -n "$INPUT_WORKFLOWS" ]; then
+            EXPORT_ARGS+=(--workflows "$INPUT_WORKFLOWS")
+          fi
+          sh "$ACTION_PATH/scripts/stillgate-export.sh" "${EXPORT_ARGS[@]}"
+          BASE_ARGS=(
+            --protection "$WORK_DIR/export/protection.json"
+            --workflows "$WORK_DIR/export/workflows"
+            --history "$WORK_DIR/export/history.json"
+            --branch "$INPUT_BRANCH"
+          )
+        elif [ -n "$INPUT_REPOS_MANIFEST" ]; then
+          BASE_ARGS=(--repos "$INPUT_REPOS_MANIFEST")
+        else
+          WF_DIR="${INPUT_WORKFLOWS:-.github/workflows}"
+          BASE_ARGS=(
+            --protection "$INPUT_PROTECTION"
+            --workflows "$WF_DIR"
+            --history "$INPUT_HISTORY"
+            --branch "$INPUT_BRANCH"
+          )
+        fi
+
+        CHECK_ARGS=("${BASE_ARGS[@]}")
+        if [ "$INPUT_CHECK" = "true" ]; then
+          CHECK_ARGS+=(--check)
+        fi
+
+        set +e
+        stillgate "${CHECK_ARGS[@]}" --json > "$JSON_PATH"
+        STATUS=$?
+        set -e
+
+        if [ "$STATUS" -ne 2 ]; then
+          stillgate "${BASE_ARGS[@]}" --markdown > "$MD_PATH"
+        else
+          : > "$MD_PATH"
+        fi
+
+        if [ -n "$INPUT_REPORT_OUT" ] && [ "$STATUS" -ne 2 ]; then
+          mkdir -p "$(dirname "$INPUT_REPORT_OUT")"
+          if [ "$INPUT_FORMAT" = "markdown" ]; then
+            cp "$MD_PATH" "$INPUT_REPORT_OUT"
+          else
+            cp "$JSON_PATH" "$INPUT_REPORT_OUT"
+          fi
+        fi
+
+        echo "exit_code=$STATUS" >> "$GITHUB_OUTPUT"
+        echo "report_json=$JSON_PATH" >> "$GITHUB_OUTPUT"
+        echo "report_markdown=$MD_PATH" >> "$GITHUB_OUTPUT"
+
+        SUMMARY_TEXT="$(python3 -I - "$JSON_PATH" "$MD_PATH" "$STATUS" "$INPUT_SUMMARY" <<'PY'
+        import json, os, sys
+        json_path, md_path, status_str, write_summary = sys.argv[1:]
+        if not os.path.isfile(json_path) or os.path.getsize(json_path) == 0:
+            print(f"error (exit {status_str})")
+            sys.exit(0)
+        data = json.load(open(json_path, encoding="utf-8"))
+        summary = data.get("summary", {})
+        parts = [f"{k}={v}" for k, v in sorted(summary.items())]
+        print(", ".join(parts) if parts else "no checks")
+        if write_summary == "true" and os.environ.get("GITHUB_STEP_SUMMARY") and os.path.isfile(md_path):
+            md_body = open(md_path, encoding="utf-8").read().strip()
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+                fh.write(md_body + f"\n\nExit code: `{status_str}`\n")
+        PY
+        )"
+        echo "summary=$SUMMARY_TEXT" >> "$GITHUB_OUTPUT"
+        if [ "$STATUS" -ne 0 ]; then
+          exit "$STATUS"
+        fi
