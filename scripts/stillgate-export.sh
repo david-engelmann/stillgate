@@ -6,7 +6,9 @@
 #   - actions: read         (list workflow runs and per-run job records)
 #   - checks: read          (list commit check_runs for App-pinned required checks)
 #   - statuses: read        (list commit statuses for external status checks)
-#   - administration: read  (required only on private repos to read branch rules/protection)
+#   - administration: read  (required for GET /branches/{branch}/protection and private repos;
+#                            default GITHUB_TOKEN lacks administration:read so public Actions runs
+#                            rely on GET /rules/branches/{branch} when classic protection returns 403/404)
 #
 # Dependencies: gh, jq, base64 (only used to decode GitHub Contents API JSON).
 set -eu
@@ -143,11 +145,13 @@ export_one_repo() {
 
     # 1. Protection export: combine active branch rulesets + classic protection (when present).
     rules_raw="$dest_dir/.rules.json"
+    rules_err="$dest_dir/.rules.err"
     classic_raw="$dest_dir/.classic.json"
+    classic_err="$dest_dir/.classic.err"
     rules_ok=0
     classic_ok=0
 
-    if gh api --paginate "repos/$target_repo/rules/branches/$target_branch" > "$rules_raw" 2>/dev/null; then
+    if gh api --paginate "repos/$target_repo/rules/branches/$target_branch" > "$rules_raw" 2> "$rules_err"; then
         if jq -s 'add // []' "$rules_raw" > "$rules_raw.norm" 2>/dev/null; then
             mv "$rules_raw.norm" "$rules_raw"
             rules_ok=1
@@ -157,16 +161,21 @@ export_one_repo() {
         printf '[]\n' > "$rules_raw"
     fi
 
-    if gh api "repos/$target_repo/branches/$target_branch/protection" > "$classic_raw" 2>/dev/null; then
+    if gh api "repos/$target_repo/branches/$target_branch/protection" > "$classic_raw" 2> "$classic_err"; then
         classic_ok=1
     else
         printf 'null\n' > "$classic_raw"
     fi
 
     if [ "$rules_ok" -eq 0 ] && [ "$classic_ok" -eq 0 ]; then
-        rm -f "$rules_raw" "$classic_raw"
-        echo "stillgate-export error: could not read rules or branch protection for $target_repo:$target_branch" >&2
+        rules_msg="$(tr '\n' ' ' < "$rules_err" 2>/dev/null || true)"
+        classic_msg="$(tr '\n' ' ' < "$classic_err" 2>/dev/null || true)"
+        rm -f "$rules_raw" "$rules_err" "$classic_raw" "$classic_err"
+        echo "stillgate-export error: could not read rules or branch protection for $target_repo:$target_branch (rules: ${rules_msg:-failed}; classic: ${classic_msg:-failed})" >&2
         exit 2
+    fi
+    if [ "$rules_ok" -eq 1 ] && [ "$classic_ok" -eq 0 ]; then
+        echo "stillgate-export note: using rules/branches for $target_repo:$target_branch (classic protection unavailable, requires administration:read)" >&2
     fi
 
     jq -s '
@@ -175,7 +184,7 @@ export_one_repo() {
         (if ($classic | type) == "object" and (($classic.required_status_checks // null) != null)
          then [$classic] else [] end) + $rules
     ' "$rules_raw" "$classic_raw" > "$dest_dir/protection.json"
-    rm -f "$rules_raw" "$classic_raw"
+    rm -f "$rules_raw" "$rules_err" "$classic_raw" "$classic_err"
 
     # 2. Workflow definitions: local directory when supplied, else GitHub Contents API.
     if [ -n "$local_wf" ]; then
@@ -185,7 +194,8 @@ export_one_repo() {
         done
     else
         wf_list="$dest_dir/.wf-list.json"
-        if gh api "repos/$target_repo/contents/.github/workflows?ref=$target_branch" > "$wf_list" 2>/dev/null; then
+        wf_err="$dest_dir/.wf-list.err"
+        if gh api "repos/$target_repo/contents/.github/workflows?ref=$target_branch" > "$wf_list" 2> "$wf_err"; then
             jq -r '.[] | select(.type == "file" and (.name | test("\\.ya?ml$"))) | .name' "$wf_list" | while IFS= read -r wf_name; do
                 [ -n "$wf_name" ] || continue
                 wf_item="$dest_dir/.wf-item.json"
@@ -200,8 +210,13 @@ export_one_repo() {
                 fi
                 rm -f "$wf_item"
             done
+        else
+            wf_msg="$(tr '\n' ' ' < "$wf_err" 2>/dev/null || true)"
+            rm -f "$wf_list" "$wf_err"
+            echo "stillgate-export error: could not read .github/workflows for $target_repo:$target_branch (${wf_msg:-api error})" >&2
+            exit 2
         fi
-        rm -f "$wf_list"
+        rm -f "$wf_list" "$wf_err"
     fi
 
     # 3. History export: unfiltered recent run jobs + recent commit check_runs + statuses.

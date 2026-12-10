@@ -34,7 +34,7 @@ inputs:
     required: false
     default: ""
   token:
-    description: Read-only GitHub token used only when repo or repos is set (requires contents, actions, checks, statuses read, plus administration read on private repos).
+    description: Read-only GitHub token used only when repo or repos is set. Default Actions GITHUB_TOKEN covers rules/branches on public repos (with contents, actions, checks, statuses read), while classic /branches/{branch}/protection and private repositories require a token with administration read.
     required: false
     default: ${{ github.token }}
   runs:
