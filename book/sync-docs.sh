@@ -29,6 +29,9 @@ def rewrite_root_links(text: str) -> str:
     for rdoc in ("ROADMAP.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "CHANGELOG.md"):
         text = text.replace(blob_root_prefix + rdoc, rdoc)
         text = text.replace(f"../{rdoc}", rdoc)
+    for ext_root in ("CONTRACT.md", "AGENTS.md", "LICENSE"):
+        text = text.replace(f"({ext_root})", f"({blob_root_prefix}{ext_root})")
+        text = text.replace(f"(../{ext_root})", f"({blob_root_prefix}{ext_root})")
     text = text.replace(blob_docs_prefix, "")
     text = text.replace("(docs/", "(")
     return text
@@ -58,5 +61,6 @@ for doc_name in (
 
 for root_doc in ("ROADMAP.md", "CHANGELOG.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md"):
     txt = (root / root_doc).read_text(encoding="utf-8")
+    txt = rewrite_root_links(rewrite_media(txt))
     (book_src / root_doc).write_text(txt, encoding="utf-8")
 PY

@@ -102,8 +102,8 @@ jobs:
                   if p.name == "SKILL.md" and lineno <= 4:
                       continue
                   cleaned = re.sub(r"`[^`]+`", "", line)
-                  cleaned = re.sub(r"https?://\S+", "", cleaned)
                   cleaned = re.sub(r"<[^>]+>", "", cleaned)
+                  cleaned = re.sub(r"https?://\S+", "", cleaned)
                   for ch in (":", ";"):
                       if ch in cleaned:
                           errs.append(f"{p}:{lineno}: prose {ch!r} in {line!r}")
