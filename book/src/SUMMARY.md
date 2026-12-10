@@ -1,11 +1,18 @@
 # Summary
 
 - [Overview](introduction.md)
+- [Quickstart and Examples](EXAMPLES.md)
+- [WASM Playground](PLAYGROUND.md)
 - [Operator Guide](GUIDE.md)
+- [CLI Reference](CLI.md)
+- [GitHub Actions and CI](CI.md)
 - [Architecture](ARCHITECTURE.md)
 - [Wire Formats](FORMATS.md)
+- [Benchmarks](BENCHMARKS.md)
 - [Comparison](COMPARISON.md)
 - [FAQ](FAQ.md)
+- [Roadmap](ROADMAP.md)
 - [Changelog](CHANGELOG.md)
 - [Security Policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Contributing](CONTRIBUTING.md)

@@ -5,8 +5,8 @@ abstract: "Reconcile required status checks and repository rulesets against what
 authors:
   - family-names: "Engelmann"
     given-names: "David"
-version: "0.27.0"
-date-released: "2026-12-03"
+version: "0.28.0"
+date-released: "2026-12-10"
 license: "MIT"
 repository-code: "https://github.com/david-engelmann/stillgate"
 url: "https://david-engelmann.github.io/stillgate/"

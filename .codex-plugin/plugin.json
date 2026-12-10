@@ -1,0 +1,33 @@
+{
+  "name": "stillgate",
+  "version": "0.28.0",
+  "description": "Reconcile required branch-protection checks and Repository Rulesets against workflow definitions and actual CI run history with zero network calls.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/stillgate/",
+  "repository": "https://github.com/david-engelmann/stillgate",
+  "license": "MIT",
+  "keywords": ["ci", "github-actions", "branch-protection", "rulesets", "verification"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "stillgate",
+    "shortDescription": "Verify required CI checks actually ran",
+    "longDescription": "Compares local exports of classic branch protection or GitHub Repository Rulesets, .github/workflows YAML files, and job, check-run, or commit-status history to expose renamed jobs, skipped if conditions, path-filtered blind spots, and unfulfilled App pins.",
+    "developerName": "david-engelmann",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://david-engelmann.github.io/stillgate/",
+    "privacyPolicyURL": "https://github.com/david-engelmann/stillgate/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/david-engelmann/stillgate/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Audit this repository's required branch protection checks with stillgate",
+      "Export rulesets and recent CI history with scripts/stillgate-export.sh",
+      "Diagnose why a required status check reads no_producer or skipped_only"
+    ],
+    "composerIcon": "./docs/media/icon.png",
+    "logo": "./docs/media/icon.png",
+    "screenshots": ["./docs/media/social-card.png"]
+  }
+}

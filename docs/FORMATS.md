@@ -4,9 +4,20 @@ Stillgate reads three local input formats and emits either the pinned `stillgate
 
 ## Input Schemas
 
-1. **Branch Protection or Repository Rulesets (`--protection`)** Classic branch-protection JSON object carrying `required_status_checks.checks` or `required_status_checks.contexts`, a GitHub branch-rules JSON array (`repos/{owner}/{repo}/rules/branches/{branch}`) carrying `type = "required_status_checks"` and `parameters.required_status_checks`, or a single/arrayed Repository Ruleset object scoped to the audited branch carrying active `enforcement` and `rules`. Duplicate contexts are deduplicated in first-seen order.
+1. **Branch Protection or Repository Rulesets (`--protection`)** Classic branch-protection JSON object carrying `required_status_checks.checks` (preserving `app_id` or `integration_id`) or `required_status_checks.contexts`, a GitHub branch-rules JSON array (`repos/{owner}/{repo}/rules/branches/{branch}`) carrying `type = "required_status_checks"` and `parameters.required_status_checks`, or a single/arrayed Repository Ruleset object scoped to the audited branch carrying active `enforcement` and `rules`. Duplicate contexts are deduplicated in first-seen order while preserving distinct App pins.
 2. **Workflow Directory (`--workflows`)** Directory containing GitHub Actions `.yml` / `.yaml` files.
-3. **Execution History (`--history`)** JSON object carrying `"jobs"` as an array of job objects (`name`, `workflow_name`, `status`, `conclusion`, `started_at`, `completed_at`). Completed records require at least one ISO 8601 timestamp.
+3. **Execution History (`--history`)** JSON object carrying at least one of `"jobs"`, `"check_runs"`, or `"statuses"` as arrays (`jobs` carries `name`, `workflow_name`, `status`, `conclusion`, `started_at`, `completed_at`, while `check_runs` carries `name`, `status`, `conclusion`, `started_at`, `completed_at`, and `app.id`, and `statuses` carries `context`, `state`, `created_at`, `updated_at`).
+4. **Multi-Repo Manifest (`--repos`)** JSON object carrying `"repos"` as a non-empty array of `{"repo", "branch", "protection", "workflows", "history"}` objects where relative paths resolve against the manifest directory and `"branch"` defaults to `"main"`.
+
+## Batch JSON Schema (`stillgate-batch-report/1`)
+
+Under `--repos`, Stillgate emits a deterministic `stillgate-batch-report/1` JSON object containing
+
+- `format` Always `"stillgate-batch-report/1"`.
+- `repos` Array of per-repo audit objects (`repo`, `branch`, `window`, `checks`, `summary`), each matching the single-repo check and summary schema.
+- `summary` Aggregate totals `{"repos", "required", "alive", "paper"}`.
+
+With `--markdown`, `--repos` renders `# stillgate batch report` with `Repo`, `Branch`, `Required check`, `Producing job`, `Status`, and `Last ran` columns.
 
 ## Output JSON Schema (`stillgate-report/1`)
 

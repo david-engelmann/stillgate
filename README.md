@@ -2,78 +2,91 @@
   <a href="https://github.com/david-engelmann/stillgate">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/stillgate-lockup-dark.svg">
-      <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/stillgate-lockup-light.svg" alt="stillgate" height="56">
+      <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/stillgate-lockup-light.svg" alt="stillgate" height="58">
     </picture>
   </a>
 </p>
 
 <h3 align="center">Reconcile required branch-protection checks and repository rulesets against workflow definitions and actual CI run history.</h3>
 
-<p align="center">A required status check can enforce nothing for weeks after a job rename, a skipped <code>if</code> condition, or a path-filtered trigger while the merge button stays green. <code>stillgate</code> compares local exports of branch protection or GitHub Repository Rulesets, <code>.github/workflows</code>, and job history with zero network calls, naming every check that exists only on paper alongside the last date it actually ran.</p>
+<p align="center">A required status check can enforce nothing for weeks after a job rename, a skipped <code>if</code> condition, an App pin mismatch, or a path-filtered trigger while the merge button stays green. <code>stillgate</code> compares local exports of branch protection or GitHub Repository Rulesets, <code>.github/workflows</code>, and job, check-run, or commit-status history with zero network calls, naming every check that exists only on paper alongside the last date it actually ran.</p>
 
 <p align="center">
-  <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/GUIDE.md"><b>Operator Guide</b></a> |
-  <a href="https://david-engelmann.github.io/stillgate/">Published Docs</a> |
+  <a href="https://david-engelmann.github.io/stillgate/playground/"><b>Live WASM Playground</b></a> |
+  <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/GUIDE.md">Operator Guide</a> |
+  <a href="https://david-engelmann.github.io/stillgate/">Published Handbook</a> |
+  <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/CI.md">GitHub Action</a> |
   <a href="https://github.com/david-engelmann/stillgate/tree/main/examples">Examples</a> |
   <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/ARCHITECTURE.md">Architecture</a> |
   <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/FORMATS.md">Wire Formats</a> |
-  <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/COMPARISON.md">Comparison</a> |
-  <a href="https://github.com/david-engelmann/stillgate/blob/main/docs/FAQ.md">FAQ</a> |
-  <a href="https://github.com/david-engelmann/stillgate/releases">Releases</a>
+  <a href="https://github.com/david-engelmann/stillgate/releases/tag/v0.28.0">Releases</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/david-engelmann/stillgate/actions/workflows/ci.yml"><img src="https://github.com/david-engelmann/stillgate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://david-engelmann.github.io/stillgate/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-0284c7" alt="Published docs"></a>
+  <a href="https://david-engelmann.github.io/stillgate/"><img src="https://img.shields.io/badge/handbook-13%20chapters-059669" alt="Published Handbook"></a>
+  <a href="https://david-engelmann.github.io/stillgate/playground/"><img src="https://img.shields.io/badge/playground-WASM-10b981" alt="WASM Playground"></a>
+  <a href="https://crates.io/crates/stillgate"><img src="https://img.shields.io/crates/v/stillgate.svg" alt="crates.io"></a>
+  <a href="https://docs.rs/stillgate"><img src="https://docs.rs/stillgate/badge.svg" alt="docs.rs"></a>
+  <a href="https://github.com/david-engelmann/stillgate/releases/tag/v0.28.0"><img src="https://img.shields.io/badge/release-v0.28.0-059669" alt="Release v0.28.0"></a>
   <a href="https://github.com/david-engelmann/stillgate/blob/main/Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.80-informational" alt="MSRV 1.80"></a>
   <a href="https://github.com/david-engelmann/stillgate/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/hero-dark.svg">
+    <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/hero-light.svg" alt="stillgate branch protection to verdict overview" width="900">
+  </picture>
+</p>
+
+<p align="center">
+  Try the compiled Rust engine directly in your browser with zero server calls on the <a href="https://david-engelmann.github.io/stillgate/playground/"><b>Live WASM Playground</b></a> (six curated presets covering Rulesets, App-pinned checks, job renames, skipped <code>if</code> conditions, <code>merge_group</code> matrices, and duplicate-key refusals).
 </p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/money-shot.gif" alt="stillgate terminal showcase over synthetic examples" width="900">
 </p>
 
-<p align="center"><sub>Every terminal line above comes from running the stillgate release binary against examples/.</sub></p>
+<p align="center"><sub>Every terminal line above comes from running the compiled stillgate v0.28.0 release binary against examples/.</sub></p>
 
-## What this is
+## Run it in 30 seconds
 
-A required check can enforce nothing for weeks after a rename while the merge button stays green the whole time, and skipped jobs reporting success is a second documented variant of the same break. No CI platform self-tests that a bad pull request still gets refused. Stillgate compares the three sources of truth, protection or ruleset settings, workflow definitions, and execution history, and names the checks that exist only on paper. The boundary with its siblings is one sentence. Stillgate asks whether it ran, finaltree asks what it ran on, blindgate asks what it read.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/how-it-works-dark.svg">
-    <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/how-it-works-light.svg" alt="How stillgate reconciles branch protection against CI history" width="900">
-  </picture>
-</p>
-
-## Install
-
-Install from source with Cargo (Rust 1.80 or newer) or via `cargo-binstall` and the checksum-verifying installer script on Linux and macOS (`x86_64` and `aarch64`) for releases carrying prebuilt archives (`v0.27.0` onward).
-
-```sh
-cargo install --git https://github.com/david-engelmann/stillgate --locked
-```
+Paste the snippet below into any empty directory (no repository clone needed). It installs the SHA-256-verified release binary, writes synthetic protection, workflow, and history files, and prints the Markdown reconciliation table.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
-cargo binstall --git https://github.com/david-engelmann/stillgate stillgate
-```
 
-From a local checkout, `cargo build --release --locked` leaves the binary at `target/release/stillgate` (Windows `.zip` archives ship on the [Releases](https://github.com/david-engelmann/stillgate/releases) page, and `--completions bash|zsh|fish|powershell` emits shell completions).
+mkdir -p .github/workflows
+cat <<'EOF' > protection.json
+{"required_status_checks":{"checks":[{"app_id":15368,"context":"ci / build"},{"app_id":15368,"context":"ci / lint"},{"app_id":15368,"context":"ci / package"}]}}
+EOF
+cat <<'EOF' > .github/workflows/ci.yml
+name: ci
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  lint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+EOF
+cat <<'EOF' > history.json
+{"jobs":[{"name":"build","workflow_name":"ci","status":"completed","conclusion":"success","started_at":"2026-10-15T09:00:00Z","completed_at":"2026-10-15T09:04:00Z"},{"name":"lint","workflow_name":"ci","status":"completed","conclusion":"skipped","started_at":"2026-10-15T09:00:10Z","completed_at":"2026-10-15T09:00:11Z"},{"name":"package","workflow_name":"ci","status":"completed","conclusion":"success","started_at":"2026-09-20T09:00:00Z","completed_at":"2026-09-20T09:05:00Z"}]}
+EOF
 
-## Quickstart
-
-Clone this repository to run `stillgate` over the synthetic exports under `examples/` and emit either the Markdown table (`examples/report.md`) or the default `stillgate-report/1` JSON document (`examples/report.json`).
-
-```sh
-git clone https://github.com/david-engelmann/stillgate.git
-cd stillgate
-stillgate \
-  --protection examples/protection.json \
-  --workflows examples/workflows \
-  --history examples/history.json \
-  --markdown
+stillgate --protection protection.json --workflows .github/workflows --history history.json --markdown
 ```
 
 ```markdown
@@ -86,49 +99,100 @@ Branch main. History window 2026-09-20 to 2026-10-15.
 | ci / build | ci / build | alive | 2026-10-15 |
 | ci / lint | ci / lint | skipped only (job carries an if condition) | never |
 | ci / package | none | no producer | 2026-09-20 |
-| tests / test | tests / test | never ran (path filtered trigger) | never |
 ```
 
-Pass `--json` (or omit `--markdown`) to emit the deterministic `stillgate-report/1` JSON report, pass `--check` to exit `1` whenever `summary.paper > 0`, and pass `--branch <name>` when auditing a branch other than `main`.
-
-## Exporting Inputs from GitHub
-
-Stillgate makes zero network calls and reads only local files. Export either GitHub Repository Rulesets (`repos/$REPO/rules/branches/$BRANCH`) or classic branch protection (`repos/$REPO/branches/$BRANCH/protection`) alongside paginated job history inside an isolated subshell with `gh` and `jq`, then hand the files to `stillgate`.
+`ci / build` is `alive`, `ci / lint` is `skipped only` (the workflow job ran zero steps while GitHub treated the skip as green), and `ci / package` has `no producer` because its job was renamed to `bundle` after `2026-09-20`. Add `--check` to exit `1` whenever any required check exists only on paper.
 
 ```sh
-(
-  set -eu
-  REPO="owner/repo"
-  BRANCH="main"
-
-  # Export active branch rulesets (or use repos/$REPO/branches/$BRANCH/protection for classic protection)
-  gh api --paginate "repos/$REPO/rules/branches/$BRANCH" > protection-pages.json
-  jq -s 'add' protection-pages.json > protection.json
-  rm -f protection-pages.json
-
-  gh api "repos/$REPO/actions/runs?branch=$BRANCH&per_page=30" \
-    --jq '.workflow_runs[] | "\(.id)\t\(.name)"' > runs.tsv
-
-  cp /dev/null jobs.jsonl
-  while IFS="$(printf '\t')" read -r RUN_ID WF_NAME; do
-    gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" > run-jobs.json
-    jq -c --arg wf "$WF_NAME" '.jobs[] | .workflow_name = (.workflow_name // $wf)' run-jobs.json >> jobs.jsonl
-  done < runs.tsv
-  rm -f runs.tsv run-jobs.json
-  jq -s '{jobs: .}' jobs.jsonl > history.json
-  rm -f jobs.jsonl
-
-  stillgate \
-    --protection protection.json \
-    --workflows .github/workflows \
-    --history history.json \
-    --branch "$BRANCH" \
-    --markdown \
-    --check
-)
+stillgate --protection protection.json --workflows .github/workflows --history history.json --check > /dev/null; echo "exit $?"
 ```
 
+```
+exit 1
+```
+
+Pass `--json` (the default) for `stillgate-report/1`, pass `--branch <name>` for branches other than `main`, or pass `--repos repos.json` to audit an entire fleet of repositories offline under `stillgate-batch-report/1`.
+
+## What it covers
+
+A required check can enforce nothing for weeks after a rename while the merge button stays green the whole time, and skipped jobs reporting success is a second documented variant of the same break. Stillgate compares protection or ruleset settings, workflow definitions, and execution history with zero network calls and names every check that exists only on paper. The boundary with its siblings is one sentence. Stillgate asks whether it ran, finaltree asks what it ran on, blindgate asks what it read.
+
+| Area | In scope | Out of scope |
+| --- | --- | --- |
+| Protection inputs | Classic branch protection, GitHub Repository Rulesets, combined lists, and `integration_id` / `app_id` pins (`15368` stays workflow-backed) | Evaluating organization-wide `conditions.ref_name` patterns outside branch-scoped exports |
+| Workflow inputs | `.github/workflows/*.yml` and `*.yaml`, `push`, `pull_request`, `pull_request_target`, `merge_group`, ordered branch globs, `paths`, `if`, and static `strategy.matrix` | Evaluating runtime `${{ ... }}` expressions or external reusable workflow calls (`uses`) |
+| History inputs | `jobs[]`, App `check_runs[]` matched by `app.id`, and commit `statuses[]`, rejecting duplicate JSON keys at any nesting depth | Querying the GitHub API from inside the Rust binary (use `scripts/stillgate-export.sh` or `action.yml`) |
+| Reports and batch mode | Deterministic `stillgate-report/1`, `stillgate-batch-report/1` (`--repos`), Markdown tables (`--markdown`), and `--check` CI gating | Judging which files a check opened (`blindgate`) or which git tree it evaluated (`finaltree`) |
+| Platforms | Static Linux `musl`, macOS (`aarch64`, `x86_64`), Windows (`x86_64`), and in-browser `wasm32-unknown-unknown` | Running live network probes inside the Rust library or CLI |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/how-it-works-dark.svg">
+    <img src="https://raw.githubusercontent.com/david-engelmann/stillgate/main/docs/media/how-it-works-light.svg" alt="How stillgate reconciles branch protection against CI history" width="900">
+  </picture>
+</p>
+
+## Install
+
+Releases ship static Linux `musl` archives (zero glibc version dependency across Debian 12, RHEL 9, Ubuntu 22.04+, and Alpine), macOS archives (`aarch64` and `x86_64`), and a Windows `x86_64` `.zip` archive on the [Releases](https://github.com/david-engelmann/stillgate/releases) page, each carrying `.sha256`, combined `SHA256SUMS`, and GitHub SLSA build provenance attestations.
+
+```sh
+# Linux (static musl) and macOS (SHA-256 verified)
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh | sh
+
+# Homebrew formula (macOS and Linux)
+brew install --formula packaging/homebrew/stillgate.rb
+
+# From crates.io or cargo-binstall (Rust 1.80+)
+cargo install stillgate --locked
+cargo binstall stillgate
+```
+
+On Windows PowerShell, use `install.ps1` to verify and install the `x86_64-pc-windows-msvc` `.zip` release.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+$env:PATH = "$env:LOCALAPPDATA\stillgate\bin;$env:PATH"
+```
+
+From a local checkout, `cargo build --release --locked` leaves the binary at `target/release/stillgate`, and `--completions bash|zsh|fish|powershell` emits shell completion scripts.
+
+## GitHub Action and One-Step Export
+
+Wire `david-engelmann/stillgate@v0.28.0` directly into GitHub Actions for one-step read-only export, `$GITHUB_STEP_SUMMARY` Markdown tables, and `--check` failure gating on either one repository or an organization list (`repos`).
+
+```yaml
+- name: Reconcile required branch-protection checks
+  uses: david-engelmann/stillgate@v0.28.0
+  with:
+    repo: ${{ github.repository }}
+    branch: main
+    workflows: .github/workflows
+    token: ${{ secrets.BRANCH_PROTECTION_READ_TOKEN || github.token }}
+    check: "true"
+```
+
+From any terminal with `gh` and `jq`, `scripts/stillgate-export.sh` exports active rulesets, classic protection, `.github/workflows`, recent job records, commit `check_runs`, and commit `statuses` using read-only scopes (`contents`, `actions`, `checks`, `statuses`, and `administration` on private repos), then runs `stillgate` offline.
+
+```sh
+# Single repository
+./scripts/stillgate-export.sh --repo owner/repo --branch main --markdown --check
+
+# Multiple repositories in one combined batch report
+./scripts/stillgate-export.sh --repos "owner/service-a:main owner/service-b:release" --markdown --check
+```
+
+See [examples/github-actions-stillgate.yml](https://github.com/david-engelmann/stillgate/blob/main/examples/github-actions-stillgate.yml), [examples/multi-repo/](https://github.com/david-engelmann/stillgate/tree/main/examples/multi-repo), and the [GitHub Actions and CI Guide](https://github.com/david-engelmann/stillgate/blob/main/docs/CI.md).
+
 ## Benchmarks and Verification
+
+Measured with `cargo run --release --locked --example bench` (Apple Silicon release build, pure-memory synthetic snapshots)
+
+| Workload | Input shape | Mean elapsed | Output bytes |
+| --- | --- | --- | --- |
+| `examples_snapshot` | `4` required checks, `2` workflows, `5` jobs | `9.28 ms` | `1,311` (`JSON`) |
+| `monorepo_40wf_160chk` | `160` required checks, `40` workflows, `1,920` jobs | `251.26 ms` | `47,900` (`JSON`) |
+| `org_batch_10_repos` | `10` repos, `120` checks, `40` workflows, `1,200` jobs | `218.93 ms` | `10,500` (`Markdown`) |
 
 Run the full local gate from a clean checkout.
 
@@ -136,15 +200,10 @@ Run the full local gate from a clean checkout.
 cargo test --locked
 cargo fmt --check
 cargo clippy --offline --all-targets -- -D warnings
+cargo check --locked --target wasm32-unknown-unknown --lib
+cargo test --manifest-path playground/Cargo.toml --locked
 cargo package --locked
 ```
-
-Measured with the `--release` binary on synthetic workflow and history snapshots.
-
-| Workload | Input shape | Mean elapsed |
-| --- | --- | --- |
-| `examples/` reconciliation | `4` required checks, `2` workflows, `2` job records | `13.9 ms` |
-| Enterprise monorepo snapshot | `40` workflow YAML files, `160` required checks, `1,920` job history records | `126.1 ms` |
 
 ## The Gate Truth Suite
 
@@ -157,7 +216,7 @@ Measured with the `--release` binary on synthetic workflow and history snapshots
 
 | Tool | Question answered | Primary evidence |
 | --- | --- | --- |
-| [stillgate](https://github.com/david-engelmann/stillgate) | Did the required check actually run? | Branch protection, Rulesets, workflow YAML, and job history |
+| [stillgate](https://github.com/david-engelmann/stillgate) | Did the required check actually run? | Branch protection, Rulesets, App pins, workflow YAML, and CI history |
 | [finaltree](https://github.com/david-engelmann/finaltree) | What tree did CI actually evaluate? | Commit and tree lineage across merge queues |
 | [blindgate](https://github.com/david-engelmann/blindgate) | What files did the gate actually read? | Linux `strace` descriptor and path reconstruction |
 | [ostensible](https://github.com/david-engelmann/ostensible) | Can the test actually fail? | Static tautology scan and 4-family `pytest` mutants |
@@ -168,12 +227,14 @@ Measured with the `--release` binary on synthetic workflow and history snapshots
 
 | If you want to... | Read |
 | --- | --- |
-| Browse the searchable handbook with diagrams | [Published documentation](https://david-engelmann.github.io/stillgate/) |
-| Install, configure CI workflows, and run day-two operations | [Operator Guide](https://github.com/david-engelmann/stillgate/blob/main/docs/GUIDE.md) |
-| Understand parser bounds, engine phases, and containment invariants | [Architecture](https://github.com/david-engelmann/stillgate/blob/main/docs/ARCHITECTURE.md) |
-| Integrate JSON or text schemas into downstream tooling | [Wire Formats](https://github.com/david-engelmann/stillgate/blob/main/docs/FORMATS.md) |
-| Compare `stillgate` against existing linters, coverage, and mutators | [Comparison](https://github.com/david-engelmann/stillgate/blob/main/docs/COMPARISON.md) and [FAQ](https://github.com/david-engelmann/stillgate/blob/main/docs/FAQ.md) |
-| Review threat boundaries, vulnerability reporting, and contribution gates | [Security Policy](https://github.com/david-engelmann/stillgate/blob/main/SECURITY.md) and [Contributing](https://github.com/david-engelmann/stillgate/blob/main/CONTRIBUTING.md) |
+| Try the engine live in browser memory | [Live WASM Playground](https://david-engelmann.github.io/stillgate/playground/) and [Playground Guide](https://github.com/david-engelmann/stillgate/blob/main/docs/PLAYGROUND.md) |
+| Browse the searchable handbook | [Published Handbook](https://david-engelmann.github.io/stillgate/) |
+| Install, export inputs, and run day-two audits | [Operator Guide](https://github.com/david-engelmann/stillgate/blob/main/docs/GUIDE.md), [CLI Reference](https://github.com/david-engelmann/stillgate/blob/main/docs/CLI.md), and [CI Action Guide](https://github.com/david-engelmann/stillgate/blob/main/docs/CI.md) |
+| Run the single-repo and multi-repo examples | [Examples Guide](https://github.com/david-engelmann/stillgate/blob/main/docs/EXAMPLES.md) and [Examples](https://github.com/david-engelmann/stillgate/tree/main/examples) |
+| Understand parser bounds, engine phases, and benchmarks | [Architecture](https://github.com/david-engelmann/stillgate/blob/main/docs/ARCHITECTURE.md) and [Benchmarks](https://github.com/david-engelmann/stillgate/blob/main/docs/BENCHMARKS.md) |
+| Integrate JSON or batch report schemas | [Wire Formats](https://github.com/david-engelmann/stillgate/blob/main/docs/FORMATS.md) |
+| Compare `stillgate` against linters and policy scanners | [Comparison](https://github.com/david-engelmann/stillgate/blob/main/docs/COMPARISON.md) and [FAQ](https://github.com/david-engelmann/stillgate/blob/main/docs/FAQ.md) |
+| Review roadmap, conduct, security, and contribution gates | [Roadmap](https://github.com/david-engelmann/stillgate/blob/main/ROADMAP.md), [Security Policy](https://github.com/david-engelmann/stillgate/blob/main/SECURITY.md), [Code of Conduct](https://github.com/david-engelmann/stillgate/blob/main/CODE_OF_CONDUCT.md), and [Contributing](https://github.com/david-engelmann/stillgate/blob/main/CONTRIBUTING.md) |
 ## Status
 
 Seed is done and the seed commit sits on the local main branch. The contract in CONTRACT.md holds the obligations for this repo, and the seed concept stands as slice 1.

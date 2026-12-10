@@ -14,13 +14,13 @@ cargo install --git https://github.com/david-engelmann/stillgate --locked
 
 ### Prebuilt Release Archive
 
-For releases tagged from `v0.27.0` onward on Linux (`x86_64`, `aarch64`) and macOS (`aarch64`, `x86_64`), the installer downloads the matching GitHub Release archive, verifies its SHA-256 digest, and installs `stillgate` into `$HOME/.local/bin` (or `$STILLGATE_INSTALL_DIR`).
+For releases tagged from `v0.27.0` onward on Linux (`x86_64`, `aarch64` static `musl` binaries from `v0.28.0`) and macOS (`aarch64`, `x86_64`), the installer downloads the matching GitHub Release archive, verifies its SHA-256 digest, and installs `stillgate` into `$HOME/.local/bin` (or `$STILLGATE_INSTALL_DIR`).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh | sh
 ```
 
-Pin a specific release tag by setting `STILLGATE_VERSION` (for example `STILLGATE_VERSION=v0.27.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$STILLGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`). On Windows (`x86_64-pc-windows-msvc`), download the `.zip` archive and its `.sha256` file from the GitHub Releases page.
+Pin a specific release tag by setting `STILLGATE_VERSION` (for example `STILLGATE_VERSION=v0.28.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$STILLGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`). On Windows (`x86_64-pc-windows-msvc`), run `install.ps1` or download the `.zip` archive and its `.sha256` file from the GitHub Releases page.
 
 ## Offline Architecture and Exporting GitHub Inputs
 
@@ -53,7 +53,7 @@ Point `--workflows` at your repository's `.github/workflows` directory. Stillgat
 
 ### 3. Exporting Job Execution History (`--history`)
 
-Stillgate expects a JSON object carrying a top-level `"jobs"` list (`{"jobs": [...]}`). Each job record is an object carrying
+Stillgate expects a JSON object carrying at least one of `"jobs"`, `"check_runs"`, or `"statuses"`. Each job record in `"jobs"` is an object carrying
 
 - `name` Non-empty job run name as emitted by GitHub Actions (for example `"build"` or `"test (ubuntu-latest, 3.12)"`).
 - `workflow_name` Workflow display name matching the producing workflow's `name` (or filename stem).
@@ -61,7 +61,9 @@ Stillgate expects a JSON object carrying a top-level `"jobs"` list (`{"jobs": [.
 - `conclusion` Run conclusion string (`"success"`, `"failure"`, `"cancelled"`, `"timed_out"`, `"neutral"`, `"skipped"`, or `null`).
 - `started_at` and `completed_at` ISO 8601 timestamps (at least one timestamp is required whenever `status` is `"completed"`).
 
-Because GitHub's REST API separates workflow runs (`/actions/runs`) from per-run job listings (`/actions/runs/{run_id}/jobs`), aggregate recent job records on your target branch with `gh` and `jq`.
+When a required check is pinned to a GitHub App via `integration_id` or `app_id` (other than GitHub Actions `15368`), Stillgate reconciles it strictly against `"check_runs"` matching both `name` and `app.id`. Unpinned checks with no workflow job producer also check non-Actions `"check_runs"` and legacy commit `"statuses"` when provided.
+
+Use `scripts/stillgate-export.sh` for one-step read-only export across rulesets, classic protection, `.github/workflows`, unfiltered recent run jobs, and recent commit `check_runs` and `statuses`, or run `stillgate --repos repos.json` for offline multi-repo auditing. Minimum GitHub token permissions are strictly read-only (`contents`, `actions`, `checks`, `statuses`, and `administration` on private repositories).
 
 ```sh
 (
@@ -86,9 +88,9 @@ Because GitHub's REST API separates workflow runs (`/actions/runs`) from per-run
 ## Command Line Interface
 
 ```
-usage: stillgate [-h] [-V] --protection PROTECTION --workflows WORKFLOWS
-                 --history HISTORY [--branch BRANCH] [--json] [--markdown]
-                 [--check] [--completions SHELL]
+usage: stillgate [-h] [-V] [--protection PROTECTION --workflows WORKFLOWS
+                 --history HISTORY] [--repos REPOS] [--branch BRANCH]
+                 [--json] [--markdown] [--check] [--completions SHELL]
 ```
 
 Options
@@ -98,8 +100,9 @@ Options
 - `--protection PROTECTION` Path to the branch protection or repository ruleset JSON export.
 - `--workflows WORKFLOWS` Path to the directory containing workflow `.yml` and `.yaml` definitions.
 - `--history HISTORY` Path to the execution history JSON export.
+- `--repos REPOS` Path to an offline multi-repo manifest JSON file (mutually exclusive with single-repo flags).
 - `--branch BRANCH` Branch covered by the protection export (defaults to `main`).
-- `--json` Emit the `stillgate-report/1` JSON document (default, mutually exclusive with `--markdown`).
+- `--json` Emit the `stillgate-report/1` or `stillgate-batch-report/1` JSON document (default, mutually exclusive with `--markdown`).
 - `--markdown` Render a Markdown table instead of the JSON document.
 - `--check` Write the report unchanged, then exit `1` when `summary.paper > 0` and `0` when `summary.paper == 0`.
 - `--completions SHELL` Emit shell completion script for `bash`, `zsh`, `fish`, or `powershell` and exit `0`.

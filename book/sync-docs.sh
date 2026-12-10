@@ -18,32 +18,45 @@ repo_name = sys.argv[4]
 raw_media_prefix = f"https://raw.githubusercontent.com/david-engelmann/{repo_name}/main/docs/media/"
 blob_docs_prefix = f"https://github.com/david-engelmann/{repo_name}/blob/main/docs/"
 blob_root_prefix = f"https://github.com/david-engelmann/{repo_name}/blob/main/"
+tree_examples_prefix = f"https://github.com/david-engelmann/{repo_name}/tree/main/examples"
 
 def rewrite_media(text: str) -> str:
     text = text.replace(raw_media_prefix, "media/")
     text = re.sub(r"(?<![A-Za-z0-9_/-])docs/media/", "media/", text)
     return text
 
+def rewrite_root_links(text: str) -> str:
+    for rdoc in ("ROADMAP.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "CHANGELOG.md"):
+        text = text.replace(blob_root_prefix + rdoc, rdoc)
+        text = text.replace(f"../{rdoc}", rdoc)
+    text = text.replace(blob_docs_prefix, "")
+    text = text.replace("(docs/", "(")
+    return text
+
 intro = (root / intro_rel).read_text(encoding="utf-8")
 if "\n## Status\n" in intro:
     intro = intro.split("\n## Status\n", 1)[0].rstrip() + "\n"
-intro = rewrite_media(intro)
-intro = intro.replace(blob_docs_prefix, "")
-for rdoc in ("SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md"):
-    intro = intro.replace(blob_root_prefix + rdoc, rdoc)
-intro = intro.replace("(docs/", "(")
+intro = rewrite_root_links(rewrite_media(intro))
 (book_src / "introduction.md").write_text(intro, encoding="utf-8")
 
-for doc_name in ("GUIDE.md", "ARCHITECTURE.md", "FORMATS.md", "COMPARISON.md", "FAQ.md"):
+for doc_name in (
+    "EXAMPLES.md",
+    "PLAYGROUND.md",
+    "GUIDE.md",
+    "CLI.md",
+    "CI.md",
+    "ARCHITECTURE.md",
+    "FORMATS.md",
+    "BENCHMARKS.md",
+    "COMPARISON.md",
+    "FAQ.md",
+):
     txt = (root / "docs" / doc_name).read_text(encoding="utf-8")
-    txt = rewrite_media(txt)
-    txt = txt.replace(blob_docs_prefix, "")
-    txt = txt.replace("../SECURITY.md", "SECURITY.md")
-    txt = txt.replace("../CONTRIBUTING.md", "CONTRIBUTING.md")
-    txt = txt.replace("../CHANGELOG.md", "CHANGELOG.md")
+    txt = rewrite_root_links(rewrite_media(txt))
+    txt = txt.replace("../examples/", f"{tree_examples_prefix}/")
     (book_src / doc_name).write_text(txt, encoding="utf-8")
 
-for root_doc in ("CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"):
+for root_doc in ("ROADMAP.md", "CHANGELOG.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md"):
     txt = (root / root_doc).read_text(encoding="utf-8")
     (book_src / root_doc).write_text(txt, encoding="utf-8")
 PY
