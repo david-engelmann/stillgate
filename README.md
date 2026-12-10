@@ -24,7 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/david-engelmann/stillgate/actions/workflows/ci.yml"><img src="https://github.com/david-engelmann/stillgate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://david-engelmann.github.io/stillgate/"><img src="https://img.shields.io/badge/handbook-13%20chapters-059669" alt="Published Handbook"></a>
+  <a href="https://david-engelmann.github.io/stillgate/"><img src="https://img.shields.io/badge/handbook-16%20chapters-059669" alt="Published Handbook"></a>
   <a href="https://david-engelmann.github.io/stillgate/playground/"><img src="https://img.shields.io/badge/playground-WASM-10b981" alt="WASM Playground"></a>
   <a href="https://crates.io/crates/stillgate"><img src="https://img.shields.io/crates/v/stillgate.svg" alt="crates.io"></a>
   <a href="https://docs.rs/stillgate"><img src="https://docs.rs/stillgate/badge.svg" alt="docs.rs"></a>
@@ -140,8 +140,8 @@ Releases ship static Linux `musl` archives (zero glibc version dependency across
 # Linux (static musl) and macOS (SHA-256 verified)
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh | sh
 
-# Homebrew formula (macOS and Linux)
-brew install --formula packaging/homebrew/stillgate.rb
+# Homebrew (macOS and Linux, SHA-256 verified)
+brew install david-engelmann/tap/stillgate
 
 # From crates.io or cargo-binstall (Rust 1.80+)
 cargo install stillgate --locked
