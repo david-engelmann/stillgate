@@ -7,7 +7,7 @@ All notable changes to stillgate are recorded in this file.
 - Add GitHub App `integration_id` / `app_id` enforcement (`15368` GitHub Actions remains workflow-backed, while external App IDs reconcile strictly against matching `check_runs[]` records by `app.id`) plus optional `statuses[]` commit status ingestion in `load_history_full` and `history_window_full` (`PORT29`).
 - Add offline multi-repo manifest mode via `--repos PATH`, emitting deterministic `stillgate-batch-report/1` JSON and labeled Markdown tables with aggregate `--check` exit codes (`PORT29`).
 - Add one-step read-only exporter `scripts/stillgate-export.sh`, composite GitHub Action `action.yml`, `examples/multi-repo/`, `examples/github-actions-stillgate.yml`, and reproducible `examples/bench.rs` (`PORT29`).
-- Add pure-memory `wasm32-unknown-unknown` APIs, isolated zero-server WASM browser playground (`playground/`), static Linux `musl` release binaries, `install.ps1`, Homebrew formula, deterministic brand media + real-binary `money-shot.gif`, full `mdBook` handbook, `ROADMAP.md`, `CODE_OF_CONDUCT.md`, OIDC Trusted Publishing in `release.yml`, and multi-client agent plugins (`PORT29`).
+- Add pure-memory `wasm32-unknown-unknown` APIs, isolated zero-server WASM browser playground (`playground/`), rename Linux release archives from `*-unknown-linux-gnu.tar.gz` (`v0.27.0`) to static `*-unknown-linux-musl.tar.gz` (`v0.28.0`) with `gnu` fallback preserved in `install.sh` for `v0.27.0`, add `install.ps1`, Homebrew formula, deterministic brand media + real-binary `money-shot.gif`, full `mdBook` handbook, `ROADMAP.md`, `CODE_OF_CONDUCT.md`, OIDC Trusted Publishing in `release.yml`, and multi-client agent plugins (`PORT29`).
 
 ## 0.27.0 on 2026-12-03
 

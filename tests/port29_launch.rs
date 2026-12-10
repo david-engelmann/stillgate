@@ -497,3 +497,205 @@ fn test_port29_in_memory_api_matches_disk_examples_byte_for_byte() {
         batch_md.contains("| org/example | main | ci / build | ci / build | alive | 2026-10-15 |")
     );
 }
+
+#[test]
+fn test_port29_commit_status_never_satisfies_app_pinned_check() {
+    let dir = scratch_dir("status-cannot-satisfy-app");
+    let wf_dir = dir.join("workflows");
+    std::fs::create_dir_all(&wf_dir).unwrap();
+
+    let prot = dir.join("protection.json");
+    std::fs::write(
+        &prot,
+        r#"[
+          {
+            "type": "required_status_checks",
+            "parameters": {
+              "required_status_checks": [
+                {"context": "knowledge-review", "integration_id": 4201}
+              ]
+            }
+          }
+        ]"#,
+    )
+    .unwrap();
+
+    let hist = dir.join("history.json");
+    std::fs::write(
+        &hist,
+        r#"{
+          "statuses": [
+            {"context": "knowledge-review", "state": "success", "created_at": "2026-12-06T10:00:00Z", "updated_at": "2026-12-06T10:00:00Z"}
+          ]
+        }"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin())
+        .args([
+            "--protection",
+            prot.to_str().unwrap(),
+            "--workflows",
+            wf_dir.to_str().unwrap(),
+            "--history",
+            hist.to_str().unwrap(),
+            "--check",
+        ])
+        .output()
+        .expect("run status vs app pinned");
+    assert_eq!(out.status.code(), Some(1));
+    let doc = parse_json(&String::from_utf8_lossy(&out.stdout)).unwrap();
+    let chk = &doc.get("checks").unwrap().as_list().unwrap()[0];
+    assert_eq!(chk.get("status").unwrap().as_text(), Some("never_run"));
+    assert_eq!(chk.get("last_run_date"), Some(&JsonValue::Null));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_port29_app_pinned_check_outside_history_window_reports_window_and_exits_1() {
+    let dir = scratch_dir("app-outside-window");
+    let wf_dir = dir.join("workflows");
+    std::fs::create_dir_all(&wf_dir).unwrap();
+
+    let prot = dir.join("protection.json");
+    std::fs::write(
+        &prot,
+        r#"{
+          "required_status_checks": {
+            "checks": [
+              {"context": "security-bot", "app_id": 8810}
+            ]
+          }
+        }"#,
+    )
+    .unwrap();
+
+    let hist = dir.join("history.json");
+    std::fs::write(
+        &hist,
+        r#"{
+          "check_runs": [
+            {"name": "unrelated-check", "status": "completed", "conclusion": "success", "started_at": "2026-12-01T08:00:00Z", "completed_at": "2026-12-01T08:01:00Z", "app": {"id": 8810}},
+            {"name": "unrelated-check", "status": "completed", "conclusion": "success", "started_at": "2026-12-09T12:00:00Z", "completed_at": "2026-12-09T12:01:00Z", "app": {"id": 8810}}
+          ]
+        }"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin())
+        .args([
+            "--protection",
+            prot.to_str().unwrap(),
+            "--workflows",
+            wf_dir.to_str().unwrap(),
+            "--history",
+            hist.to_str().unwrap(),
+            "--check",
+        ])
+        .output()
+        .expect("run outside window");
+    assert_eq!(out.status.code(), Some(1));
+    let doc = parse_json(&String::from_utf8_lossy(&out.stdout)).unwrap();
+    let window = doc.get("window").unwrap();
+    assert_eq!(window.get("first").unwrap().as_text(), Some("2026-12-01"));
+    assert_eq!(window.get("last").unwrap().as_text(), Some("2026-12-09"));
+    let chk = &doc.get("checks").unwrap().as_list().unwrap()[0];
+    assert_eq!(chk.get("status").unwrap().as_text(), Some("never_run"));
+    assert_eq!(chk.get("last_run_date"), Some(&JsonValue::Null));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_port29_actions_15368_check_run_only_without_workflow_job_exits_1() {
+    let dir = scratch_dir("actions-15368-checkrun-only");
+    let wf_dir = dir.join("workflows");
+    std::fs::create_dir_all(&wf_dir).unwrap();
+    std::fs::write(
+        wf_dir.join("ci.yml"),
+        "name: ci\non: push\njobs:\n  build:\n    steps: []\n",
+    )
+    .unwrap();
+
+    let prot = dir.join("protection.json");
+    std::fs::write(
+        &prot,
+        r#"{"required_status_checks": {"checks": [{"context": "missing-actions", "app_id": 15368}]}}"#,
+    )
+    .unwrap();
+
+    let hist = dir.join("history.json");
+    std::fs::write(
+        &hist,
+        r#"{
+          "check_runs": [
+            {"name": "missing-actions", "status": "completed", "conclusion": "success", "started_at": "2026-12-04T08:02:00Z", "completed_at": "2026-12-04T08:03:00Z", "app": {"id": 15368}}
+          ]
+        }"#,
+    )
+    .unwrap();
+
+    let json_out = Command::new(bin())
+        .args([
+            "--protection",
+            prot.to_str().unwrap(),
+            "--workflows",
+            wf_dir.to_str().unwrap(),
+            "--history",
+            hist.to_str().unwrap(),
+            "--check",
+        ])
+        .output()
+        .expect("run 15368 check_run only");
+    assert_eq!(json_out.status.code(), Some(1));
+    let doc = parse_json(&String::from_utf8_lossy(&json_out.stdout)).unwrap();
+    let chk = &doc.get("checks").unwrap().as_list().unwrap()[0];
+    assert_eq!(chk.get("status").unwrap().as_text(), Some("no_producer"));
+
+    let md_out = Command::new(bin())
+        .args([
+            "--protection",
+            prot.to_str().unwrap(),
+            "--workflows",
+            wf_dir.to_str().unwrap(),
+            "--history",
+            hist.to_str().unwrap(),
+            "--markdown",
+            "--check",
+        ])
+        .output()
+        .expect("run 15368 markdown");
+    assert_eq!(md_out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&md_out.stdout)
+        .contains("| missing-actions | none | no producer | never |"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_port29_repos_missing_repo_dir_returns_named_error_and_exit_2() {
+    let dir = scratch_dir("repos-missing-entry");
+    write_repo_fixture(&dir, "alpha", "main", true);
+
+    let manifest = dir.join("repos.json");
+    std::fs::write(
+        &manifest,
+        r#"{
+          "repos": [
+            {"repo": "org/alpha", "branch": "main", "protection": "alpha/protection.json", "workflows": "alpha/workflows", "history": "alpha/history.json"},
+            {"repo": "org/missing", "branch": "main", "protection": "missing/protection.json", "workflows": "missing/workflows", "history": "missing/history.json"}
+          ]
+        }"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin())
+        .args(["--repos", manifest.to_str().unwrap()])
+        .output()
+        .expect("run missing repo manifest");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("missing/protection.json"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

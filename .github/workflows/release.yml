@@ -302,8 +302,13 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
+          - ubuntu-24.04-arm
           - macos-15-intel
     steps:
+      - uses: actions/checkout@v4
+        if: runner.os == 'Linux'
+        with:
+          persist-credentials: false
       - name: Verify published release archive installs cleanly via install.sh
         env:
           PUBLISHED_TAG: ${{ needs.resolve.outputs.tag }}
@@ -316,12 +321,16 @@ jobs:
           STILLGATE_VERSION="$PUBLISHED_TAG" sh "$TMP_SH"
           "$HOME/.local/bin/stillgate" --version
           "$HOME/.local/bin/stillgate" --help >/dev/null
-      - name: Verify static Linux binary runs on Debian 12 and Ubuntu 22.04
+      - name: Verify static Linux binary runs on Debian 12, Ubuntu 22.04, and AlmaLinux 9
         if: runner.os == 'Linux'
         run: |
           set -eu
-          for image in debian:12-slim ubuntu:22.04; do
-            docker run --rm -v "$HOME/.local/bin/stillgate:/usr/local/bin/stillgate:ro" "$image" /usr/local/bin/stillgate --version
+          for image in debian:12-slim ubuntu:22.04 almalinux:9; do
+            docker run --rm \
+              -v "$HOME/.local/bin/stillgate:/usr/local/bin/stillgate:ro" \
+              -v "$PWD/examples:/examples:ro" \
+              "$image" \
+              sh -c '/usr/local/bin/stillgate --version && /usr/local/bin/stillgate --protection /examples/protection.json --workflows /examples/workflows --history /examples/history.json --json >/dev/null'
           done
 
   publish-crates:

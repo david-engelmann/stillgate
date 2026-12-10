@@ -205,6 +205,12 @@ cargo test --manifest-path playground/Cargo.toml --locked
 cargo package --locked
 ```
 
+### Exit codes
+
+- `0` Reconciliation succeeded (and `summary.paper == 0` under `--check`), or `--help`, `--version`, or `--completions` printed.
+- `1` Under `--check` only, at least one required status check exists only on paper (`summary.paper > 0`).
+- `2` CLI usage error, conflicting format flags, unreadable or missing file or `--repos` target, malformed JSON or YAML, duplicate JSON key, invalid filter pattern, or missing required status checks.
+
 ## The Gate Truth Suite
 
 <p align="center">

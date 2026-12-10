@@ -63,7 +63,16 @@ Stillgate expects a JSON object carrying at least one of `"jobs"`, `"check_runs"
 
 When a required check is pinned to a GitHub App via `integration_id` or `app_id` (other than GitHub Actions `15368`), Stillgate reconciles it strictly against `"check_runs"` matching both `name` and `app.id`. Unpinned checks with no workflow job producer also check non-Actions `"check_runs"` and legacy commit `"statuses"` when provided.
 
-Use `scripts/stillgate-export.sh` for one-step read-only export across rulesets, classic protection, `.github/workflows`, unfiltered recent run jobs, and recent commit `check_runs` and `statuses`, or run `stillgate --repos repos.json` for offline multi-repo auditing. Minimum GitHub token permissions are strictly read-only (`contents`, `actions`, `checks`, `statuses`, and `administration` on private repositories).
+Use `scripts/stillgate-export.sh` for one-step read-only export across rulesets, classic protection, `.github/workflows`, unfiltered recent run jobs, and recent commit `check_runs` and `statuses`, or run `stillgate --repos repos.json` for offline multi-repo auditing. Default Actions `GITHUB_TOKEN` lacks `administration: read` and therefore cannot read `GET /branches/{branch}/protection`, so unprivileged workflow runs on public repositories use `GET /rules/branches/{branch}` ruleset data alone (or accept a read-only token carrying `administration: read` for classic branch protection and private repositories).
+
+| Export endpoint | Minimum read-only fine-grained PAT or GitHub App permission | Default `GITHUB_TOKEN` support |
+| --- | --- | --- |
+| `GET /repos/{owner}/{repo}/rules/branches/{branch}` | Public repo read or `administration: read` (private) | Yes (public repos) |
+| `GET /repos/{owner}/{repo}/branches/{branch}/protection` | `administration: read` | No |
+| `GET /repos/{owner}/{repo}/contents/.github/workflows` | `contents: read` | Yes |
+| `GET /repos/{owner}/{repo}/actions/runs` and `runs/{id}/jobs` | `actions: read` | Yes |
+| `GET /repos/{owner}/{repo}/commits/{sha}/check-runs` | `checks: read` | Yes |
+| `GET /repos/{owner}/{repo}/commits/{sha}/status` | `statuses: read` | Yes |
 
 ```sh
 (

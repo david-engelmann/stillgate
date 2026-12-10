@@ -4,13 +4,16 @@ Stillgate ships a composite GitHub Action (`action.yml`) and a standalone POSIX 
 
 ## Token Permissions (Minimum Read-Only Scopes)
 
-Every exported API call requires read-only permissions and zero write scopes.
+Every exported API call requires read-only permissions and zero write scopes. Default Actions `GITHUB_TOKEN` lacks `administration: read`, so it cannot call classic `GET /branches/{branch}/protection` and relies on active rulesets from `GET /rules/branches/{branch}` on public repositories (pass a read-only token carrying `administration: read` to export classic branch protection or private repositories).
 
-- `contents: read` (only needed when exporting remote `.github/workflows/*.yml` files instead of reading a checked-out `.github/workflows` folder)
-- `actions: read` (read recent workflow runs and per-run job records)
-- `checks: read` (read commit `check_runs` for App-pinned required checks)
-- `statuses: read` (read legacy commit `statuses`)
-- `administration: read` (required by GitHub on private repositories to read branch rulesets and branch protection)
+| REST endpoint | Minimum fine-grained PAT or GitHub App permission | Default `GITHUB_TOKEN` |
+| --- | --- | --- |
+| `GET /repos/{owner}/{repo}/rules/branches/{branch}` | Public repo read or `administration: read` (private) | Yes (public) |
+| `GET /repos/{owner}/{repo}/branches/{branch}/protection` | `administration: read` | No |
+| `GET /repos/{owner}/{repo}/contents/.github/workflows` | `contents: read` (only when remote) | Yes |
+| `GET /repos/{owner}/{repo}/actions/runs` and `runs/{id}/jobs` | `actions: read` | Yes |
+| `GET /repos/{owner}/{repo}/commits/{sha}/check-runs` | `checks: read` | Yes |
+| `GET /repos/{owner}/{repo}/commits/{sha}/status` | `statuses: read` | Yes |
 
 ## Single-Repository Action Usage
 
