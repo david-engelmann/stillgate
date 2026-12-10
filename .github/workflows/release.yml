@@ -107,6 +107,10 @@ jobs:
         run: cargo fmt --check
       - name: Run linter
         run: cargo clippy --offline --all-targets -- -D warnings
+      - name: Check wasm32-unknown-unknown target
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked --target wasm32-unknown-unknown --lib
       - name: Verify crate packaging when manifest carries full crates.io metadata and excludes
         run: |
           python - <<'PY'
@@ -128,10 +132,10 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
+            target: x86_64-unknown-linux-musl
             archive: tar.gz
           - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
+            target: aarch64-unknown-linux-musl
             archive: tar.gz
           - os: macos-15-intel
             target: aarch64-apple-darwin
@@ -149,6 +153,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install musl toolchain on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Install target
         shell: bash
         run: rustup target add ${{ matrix.target }}
@@ -182,7 +190,13 @@ jobs:
                   tomllib.loads(lock_upd)
                   lock_path.write_text(lock_upd, encoding="utf-8")
           PY
+          if [[ "$TARGET_TRIPLE" == *"-musl" ]]; then
+            export RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+crt-static"
+          fi
           cargo build --release --locked --bin stillgate --target "$TARGET_TRIPLE"
+          if [[ "$TARGET_TRIPLE" == *"-musl" ]]; then
+            file "target/$TARGET_TRIPLE/release/stillgate" | grep -qiE 'static(ally)? linked|static-pie'
+          fi
           python - <<'PY'
           import gzip, hashlib, os, pathlib, tarfile, tomllib, zipfile
           ver = tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
@@ -270,6 +284,7 @@ jobs:
           subject-path: |
             release-assets/*.tar.gz
             release-assets/*.zip
+            release-assets/SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.resolve.outputs.tag }}
@@ -299,7 +314,15 @@ jobs:
           trap 'rm -f "$TMP_SH"' EXIT INT TERM
           curl -fsSL "https://raw.githubusercontent.com/david-engelmann/stillgate/main/install.sh" -o "$TMP_SH"
           STILLGATE_VERSION="$PUBLISHED_TAG" sh "$TMP_SH"
+          "$HOME/.local/bin/stillgate" --version
           "$HOME/.local/bin/stillgate" --help >/dev/null
+      - name: Verify static Linux binary runs on Debian 12 and Ubuntu 22.04
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          for image in debian:12-slim ubuntu:22.04; do
+            docker run --rm -v "$HOME/.local/bin/stillgate:/usr/local/bin/stillgate:ro" "$image" /usr/local/bin/stillgate --version
+          done
 
   publish-crates:
     needs: [resolve, verify, binaries]
@@ -307,6 +330,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -314,18 +338,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Publish stillgate crate when token and committed manifest version match
+      - name: Check manifest version alignment and crates.io status
+        id: check_crates
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           EFFECTIVE_TAG: ${{ needs.resolve.outputs.tag }}
         run: |
-          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
-            echo "CARGO_REGISTRY_TOKEN is not set, skipping crates.io publish"
-            exit 0
-          fi
+          set -eu
           VER="$(python -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"])')"
           if [ "v$VER" != "$EFFECTIVE_TAG" ]; then
             echo "Tag $EFFECTIVE_TAG differs from committed Cargo.toml v$VER, skipping crates.io publish"
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if python - "$VER" <<'PY'
@@ -345,6 +367,20 @@ jobs:
           PY
           then
             echo "stillgate v$VER is already published on crates.io, skipping"
-            exit 0
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
           fi
-          cargo publish --locked
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+        continue-on-error: true
+        if: steps.check_crates.outputs.should_publish == 'true'
+      - name: Publish stillgate crate to crates.io via OIDC
+        if: steps.check_crates.outputs.should_publish == 'true' && steps.auth.outcome == 'success'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+      - name: Note unbound OIDC Trusted Publishing
+        if: steps.check_crates.outputs.should_publish == 'true' && steps.auth.outcome != 'success'
+        run: |
+          echo "::warning::crates.io OIDC Trusted Publishing is not yet bound for david-engelmann/stillgate (bind release.yml on crates.io and re-run Release or push next tag)"

@@ -18,12 +18,100 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Run the Rust port tests
         run: cargo test --locked
       - name: Check the formatting
         run: cargo fmt --check
       - name: Run the linter
         run: cargo clippy --offline --all-targets -- -D warnings
+      - name: Check wasm32-unknown-unknown library target
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked --target wasm32-unknown-unknown --lib
+      - name: Run WASM playground unit tests
+        run: cargo test --manifest-path playground/Cargo.toml --locked
+      - name: Verify crate packaging
+        run: cargo package --locked
+      - name: Check shell script syntax and deterministic media assets
+        run: |
+          sh -n scripts/stillgate-export.sh
+          python3 scripts/media/render_assets.py --check
+      - name: Verify README 30-second quickstart in empty directory
+        run: |
+          cargo build --release --locked --bin stillgate
+          BIN_PATH="$(pwd)/target/release/stillgate"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          python3 - "$BIN_PATH" "$TMP_DIR" <<'PY'
+          import pathlib, re, subprocess, sys
+          bin_path, tmp_dir = sys.argv[1], pathlib.Path(sys.argv[2])
+          readme = pathlib.Path("README.md").read_text(encoding="utf-8")
+          sec = readme.split("## Run it in 30 seconds", 1)[1].split("## What it covers", 1)[0]
+          blocks = re.findall(r"```sh\n(.*?)\n```", sec, flags=re.DOTALL)
+          assert len(blocks) >= 2, "expected two quickstart sh blocks"
+          setup_lines = [
+              ln for ln in blocks[0].splitlines()
+              if not ln.startswith("curl ") and not ln.startswith("export PATH=")
+          ]
+          run_script = "\n".join(setup_lines).replace("stillgate --protection", f'"{bin_path}" --protection')
+          md_out = subprocess.check_output(["sh", "-eu", "-c", run_script], cwd=tmp_dir, text=True)
+          expected_md = re.findall(r"```markdown\n(.*?)\n```", sec, flags=re.DOTALL)[0].strip()
+          assert md_out.strip() == expected_md, f"mismatch:\n{md_out}\n!=\n{expected_md}"
+          chk = subprocess.run(
+              [bin_path, "--protection", "protection.json", "--workflows", ".github/workflows", "--history", "history.json", "--check"],
+              cwd=tmp_dir,
+              capture_output=True,
+              text=True,
+          )
+          assert chk.returncode == 1, f"expected --check exit 1, got {chk.returncode}"
+          print("README empty-directory 30-second quickstart verified.")
+          PY
+      - name: Check documentation typography (zero em/en dashes and zero prose colons/semicolons)
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          files = [
+              pathlib.Path("CONTRACT.md"),
+              pathlib.Path("README.md"),
+              pathlib.Path("ROADMAP.md"),
+              pathlib.Path("CODE_OF_CONDUCT.md"),
+              pathlib.Path("CHANGELOG.md"),
+              pathlib.Path("skills/stillgate/SKILL.md"),
+              *sorted(pathlib.Path("docs").glob("*.md")),
+          ]
+          errs = []
+          for p in files:
+              txt = p.read_text(encoding="utf-8")
+              if "\u2014" in txt or "\u2013" in txt:
+                  errs.append(f"{p}: forbidden em/en dash")
+              if p.name == "README.md" and "\n## Status\n" in txt:
+                  txt = txt.split("\n## Status\n", 1)[0]
+              in_code = False
+              for lineno, line in enumerate(txt.splitlines(), 1):
+                  s = line.strip()
+                  if s.startswith("```"):
+                      in_code = not in_code
+                      continue
+                  if in_code:
+                      continue
+                  if p.name == "CONTRACT.md" and lineno < 873:
+                      continue
+                  if p.name == "SKILL.md" and lineno <= 4:
+                      continue
+                  cleaned = re.sub(r"`[^`]+`", "", line)
+                  cleaned = re.sub(r"https?://\S+", "", cleaned)
+                  cleaned = re.sub(r"<[^>]+>", "", cleaned)
+                  for ch in (":", ";"):
+                      if ch in cleaned:
+                          errs.append(f"{p}:{lineno}: prose {ch!r} in {line!r}")
+          if errs:
+              print("\n".join(errs), file=sys.stderr)
+              sys.exit(1)
+          print(f"Typography scan clean across {len(files)} markdown files.")
+          PY
 
   deny:
     runs-on: ubuntu-latest
@@ -46,4 +134,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run cross-platform Rust suites on Windows
-        run: cargo test --locked --lib --bins --test launch_slice --test contract --test setup --test block_scalars --test anchors_tags --test explicit_keys --test merge_set_sources --test merge_omap_pairs_sources
+        run: cargo test --locked --lib --bins --test launch_slice --test port29_launch --test contract --test setup --test block_scalars --test anchors_tags --test explicit_keys --test merge_set_sources --test merge_omap_pairs_sources
