@@ -1,6 +1,6 @@
 [package]
 name = "stillgate"
-version = "0.27.0"
+version = "0.28.0"
 edition = "2021"
 rust-version = "1.80"
 description = "Reconcile required status checks and repository rulesets against what CI actually ran"
@@ -15,15 +15,26 @@ exclude = [
     "tests/**",
     "tools/**",
     "book/**",
+    "playground/**",
+    "scripts/**",
+    "packaging/**",
+    "skills/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".cursor-plugin/**",
     "docs/media/**",
     "CONTRACT.md",
     "AGENTS.md",
     "CITATION.cff",
+    "ROADMAP.md",
+    "CODE_OF_CONDUCT.md",
+    "action.yml",
     ".editorconfig",
     ".gitattributes",
     ".github/**",
     "deny.toml",
     "install.sh",
+    "install.ps1",
 ]
 
 [lib]
@@ -41,3 +52,9 @@ pkg-fmt = "tgz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
 pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.x86_64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-x86_64-unknown-linux-musl.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-aarch64-unknown-linux-musl.tar.gz"

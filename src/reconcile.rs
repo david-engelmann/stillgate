@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use crate::dates::date_text_of_instant;
 use crate::errors::StillgateError;
-use crate::ingest::{JobInfo, Record, Workflow};
+use crate::ingest::{History, JobInfo, Record, RequiredCheck, Workflow, GITHUB_ACTIONS_APP_ID};
 use crate::jsonvalue::JsonValue;
 use crate::pytext::PyText;
 use crate::yaml::python_str;
@@ -17,8 +17,23 @@ use crate::yamlvalue::{key_to_value, YamlValue};
 
 pub const NOTE_PATH_FILTERED: &str = "path filtered trigger";
 pub const NOTE_IF_CONDITION: &str = "job carries an if condition";
+pub const NOTE_EXTERNAL_STATUS: &str = "external status check";
+pub const APP_PINNED_NOTE_PREFIX: &str = "app pinned check (integration_id ";
+
+pub fn app_pinned_note(integration_id: i64) -> String {
+    format!("{APP_PINNED_NOTE_PREFIX}{integration_id})")
+}
 
 const RAN_CONCLUSIONS: [&str; 5] = ["success", "failure", "cancelled", "timed_out", "neutral"];
+const CHECK_RUN_RAN_CONCLUSIONS: [&str; 6] = [
+    "success",
+    "failure",
+    "cancelled",
+    "timed_out",
+    "neutral",
+    "action_required",
+];
+const STATUS_TERMINAL_STATES: [&str; 3] = ["success", "failure", "error"];
 const BRANCH_EVENTS: [&str; 4] = ["push", "pull_request", "pull_request_target", "merge_group"];
 
 /// One producer of a required context, as the report carries it.
@@ -413,27 +428,113 @@ fn record_skipped(record: &Record) -> bool {
     record.status.is_text("completed") && record.conclusion.is_text("skipped")
 }
 
-fn last_run_date(ran_records: &[&Record]) -> Option<String> {
-    let mut finishing: Vec<i128> = Vec::new();
-    for record in ran_records {
-        let stamp = record.completed_at.or(record.started_at);
-        if let Some(stamp) = stamp {
-            finishing.push(stamp);
-        }
-    }
-    if finishing.is_empty() {
-        return None;
-    }
-    let latest = *finishing.iter().max().expect("stamps");
-    Some(date_text_of_instant(latest))
+fn latest_date(stamps: &[i128]) -> Option<String> {
+    stamps
+        .iter()
+        .max()
+        .map(|latest| date_text_of_instant(*latest))
 }
 
-/// One reconciled entry per required context, in protection
-/// order.
-pub fn reconcile(
-    contexts: &[String],
+fn last_run_date(ran_records: &[&Record]) -> Option<String> {
+    let finishing: Vec<i128> = ran_records
+        .iter()
+        .filter_map(|record| record.completed_at.or(record.started_at))
+        .collect();
+    latest_date(&finishing)
+}
+
+fn reconcile_app_pinned(context: &str, integration_id: i64, history: &History) -> CheckEntry {
+    let matching: Vec<_> = history
+        .check_runs
+        .iter()
+        .filter(|cr| cr.name == context && cr.app_id == Some(integration_id))
+        .collect();
+    let ran_stamps: Vec<i128> = matching
+        .iter()
+        .filter(|cr| {
+            cr.status.is_text("completed")
+                && CHECK_RUN_RAN_CONCLUSIONS
+                    .iter()
+                    .any(|word| cr.conclusion.is_text(word))
+        })
+        .filter_map(|cr| cr.completed_at.or(cr.started_at))
+        .collect();
+    let has_skipped = matching
+        .iter()
+        .any(|cr| cr.status.is_text("completed") && cr.conclusion.is_text("skipped"));
+    let (status, last_run_date) = if !ran_stamps.is_empty() {
+        ("alive", latest_date(&ran_stamps))
+    } else if has_skipped {
+        ("skipped_only", None)
+    } else {
+        ("never_run", None)
+    };
+    CheckEntry {
+        context: context.to_string(),
+        status: status.to_string(),
+        producers: Vec::new(),
+        last_run_date,
+        notes: vec![app_pinned_note(integration_id)],
+    }
+}
+
+fn try_external_unpinned(context: &str, history: &History) -> Option<CheckEntry> {
+    let ext_runs: Vec<_> = history
+        .check_runs
+        .iter()
+        .filter(|cr| cr.name == context && cr.app_id != Some(GITHUB_ACTIONS_APP_ID))
+        .collect();
+    let ext_statuses: Vec<_> = history
+        .statuses
+        .iter()
+        .filter(|st| st.context == context)
+        .collect();
+    if ext_runs.is_empty() && ext_statuses.is_empty() {
+        return None;
+    }
+    let mut ran_stamps: Vec<i128> = ext_runs
+        .iter()
+        .filter(|cr| {
+            cr.status.is_text("completed")
+                && CHECK_RUN_RAN_CONCLUSIONS
+                    .iter()
+                    .any(|word| cr.conclusion.is_text(word))
+        })
+        .filter_map(|cr| cr.completed_at.or(cr.started_at))
+        .collect();
+    for st in &ext_statuses {
+        if STATUS_TERMINAL_STATES.contains(&st.state.as_str()) {
+            if let Some(stamp) = st.updated_at.or(st.created_at) {
+                ran_stamps.push(stamp);
+            }
+        }
+    }
+    let has_skipped = ext_runs
+        .iter()
+        .any(|cr| cr.status.is_text("completed") && cr.conclusion.is_text("skipped"));
+    let (status, last_run_date) = if !ran_stamps.is_empty() {
+        ("alive", latest_date(&ran_stamps))
+    } else if has_skipped {
+        ("skipped_only", None)
+    } else {
+        ("never_run", None)
+    };
+    Some(CheckEntry {
+        context: context.to_string(),
+        status: status.to_string(),
+        producers: Vec::new(),
+        last_run_date,
+        notes: vec![NOTE_EXTERNAL_STATUS.to_string()],
+    })
+}
+
+/// Reconcile required checks (including optional GitHub App `integration_id`
+/// pins) against firing workflows and full execution history (`jobs`,
+/// `check_runs`, and `statuses`).
+pub fn reconcile_full(
+    checks: &[RequiredCheck],
     workflows: &[Workflow],
-    records: &[Record],
+    history: &History,
     branch: &PyText,
 ) -> Result<Vec<CheckEntry>, StillgateError> {
     let mut firing: Vec<(&Workflow, bool)> = Vec::new();
@@ -443,8 +544,16 @@ pub fn reconcile(
             firing.push((workflow, filtered_only));
         }
     }
-    let mut entries = Vec::new();
-    for context in contexts {
+    let mut entries = Vec::with_capacity(checks.len());
+    for req_check in checks {
+        let context = &req_check.context;
+        if let Some(app_id) = req_check
+            .integration_id
+            .filter(|id| *id != GITHUB_ACTIONS_APP_ID)
+        {
+            entries.push(reconcile_app_pinned(context, app_id, history));
+            continue;
+        }
         let mut producers: Vec<ProducerFlags> = Vec::new();
         let mut vouched: Vec<(PyText, Vec<PyText>)> = Vec::new();
         for (workflow, filtered_only) in &firing {
@@ -474,7 +583,14 @@ pub fn reconcile(
             }
         }
         producers.sort_by(|a, b| (&a.file, &a.job).cmp(&(&b.file, &b.job)));
-        let matched: Vec<&Record> = records
+        if producers.is_empty() && req_check.integration_id.is_none() {
+            if let Some(external_entry) = try_external_unpinned(context, history) {
+                entries.push(external_entry);
+                continue;
+            }
+        }
+        let matched: Vec<&Record> = history
+            .jobs
             .iter()
             .filter(|record| {
                 vouched.iter().any(|(workflow_name, names)| {
@@ -512,7 +628,8 @@ pub fn reconcile(
                 Some(index) => &context[index + 3..],
                 None => context.as_str(),
             };
-            let loose: Vec<&Record> = records
+            let loose: Vec<&Record> = history
+                .jobs
                 .iter()
                 .filter(|record| {
                     (record.name == *context || record.name == tail) && record_ran(record)
@@ -547,4 +664,27 @@ pub fn reconcile(
         });
     }
     Ok(entries)
+}
+
+/// One reconciled entry per required context, in protection
+/// order.
+pub fn reconcile(
+    contexts: &[String],
+    workflows: &[Workflow],
+    records: &[Record],
+    branch: &PyText,
+) -> Result<Vec<CheckEntry>, StillgateError> {
+    let checks: Vec<RequiredCheck> = contexts
+        .iter()
+        .map(|context| RequiredCheck {
+            context: context.clone(),
+            integration_id: None,
+        })
+        .collect();
+    let history = History {
+        jobs: records.to_vec(),
+        check_runs: Vec::new(),
+        statuses: Vec::new(),
+    };
+    reconcile_full(&checks, workflows, &history, branch)
 }

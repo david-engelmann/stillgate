@@ -3,12 +3,22 @@
 //! indent writes it.
 
 use crate::errors::StillgateError;
-use crate::ingest::{Record, Workflow};
+use crate::ingest::{History, Record, RequiredCheck, Workflow};
 use crate::jsonvalue::JsonValue;
 use crate::pytext::PyText;
-use crate::reconcile::reconcile;
+use crate::reconcile::{
+    reconcile, reconcile_full, CheckEntry, APP_PINNED_NOTE_PREFIX, NOTE_EXTERNAL_STATUS,
+};
 
 pub const FORMAT: &str = "stillgate-report/1";
+pub const BATCH_FORMAT: &str = "stillgate-batch-report/1";
+
+/// One repository's built `stillgate-report/1` payload inside a multi-repo batch.
+#[derive(Debug, Clone)]
+pub struct RepoAudit {
+    pub repo: String,
+    pub report: JsonValue,
+}
 
 fn status_word(status: &str) -> &str {
     match status {
@@ -31,16 +41,11 @@ fn text_node(text: &PyText) -> JsonValue {
     }
 }
 
-/// Build the report object, its fields standing in the order
-/// the Python mapping builds them.
-pub fn build_report(
-    contexts: &[String],
-    workflows: &[Workflow],
-    records: &[Record],
+fn report_json_from_entries(
+    checks: Vec<CheckEntry>,
     branch: &PyText,
     window: Option<JsonValue>,
-) -> Result<JsonValue, StillgateError> {
-    let checks = reconcile(contexts, workflows, records, branch)?;
+) -> JsonValue {
     let alive = checks
         .iter()
         .filter(|check| check.status == "alive")
@@ -83,7 +88,7 @@ pub fn build_report(
         })
         .collect();
     let required = check_values.len();
-    Ok(JsonValue::object(vec![
+    JsonValue::object(vec![
         ("format", JsonValue::text(FORMAT)),
         ("branch", text_node(branch)),
         ("window", window.unwrap_or(JsonValue::Null)),
@@ -96,7 +101,94 @@ pub fn build_report(
                 ("paper", JsonValue::Int((required - alive) as i64)),
             ]),
         ),
-    ]))
+    ])
+}
+
+/// Build the report object for App-pinned checks and combined execution
+/// history (`jobs`, `check_runs`, `statuses`).
+pub fn build_report_full(
+    checks: &[RequiredCheck],
+    workflows: &[Workflow],
+    history: &History,
+    branch: &PyText,
+    window: Option<JsonValue>,
+) -> Result<JsonValue, StillgateError> {
+    let entries = reconcile_full(checks, workflows, history, branch)?;
+    Ok(report_json_from_entries(entries, branch, window))
+}
+
+/// Build the report object, its fields standing in the order
+/// the Python mapping builds them.
+pub fn build_report(
+    contexts: &[String],
+    workflows: &[Workflow],
+    records: &[Record],
+    branch: &PyText,
+    window: Option<JsonValue>,
+) -> Result<JsonValue, StillgateError> {
+    let entries = reconcile(contexts, workflows, records, branch)?;
+    Ok(report_json_from_entries(entries, branch, window))
+}
+
+fn summary_i64(report: &JsonValue, key: &str) -> i64 {
+    match report.get("summary").and_then(|s| s.get(key)) {
+        Some(JsonValue::Int(count)) => *count,
+        _ => 0,
+    }
+}
+
+/// Build an aggregate `stillgate-batch-report/1` JSON report across multiple
+/// repositories.
+pub fn build_batch_report(audits: &[RepoAudit]) -> JsonValue {
+    let mut total_required: i64 = 0;
+    let mut total_alive: i64 = 0;
+    let mut total_paper: i64 = 0;
+    let mut repo_values: Vec<JsonValue> = Vec::with_capacity(audits.len());
+    for audit in audits {
+        total_required += summary_i64(&audit.report, "required");
+        total_alive += summary_i64(&audit.report, "alive");
+        total_paper += summary_i64(&audit.report, "paper");
+        let branch = audit
+            .report
+            .get("branch")
+            .cloned()
+            .unwrap_or(JsonValue::Null);
+        let window = audit
+            .report
+            .get("window")
+            .cloned()
+            .unwrap_or(JsonValue::Null);
+        let checks = audit
+            .report
+            .get("checks")
+            .cloned()
+            .unwrap_or_else(|| JsonValue::List(Vec::new()));
+        let summary = audit
+            .report
+            .get("summary")
+            .cloned()
+            .unwrap_or_else(|| JsonValue::object(vec![]));
+        repo_values.push(JsonValue::object(vec![
+            ("repo", JsonValue::text(audit.repo.clone())),
+            ("branch", branch),
+            ("window", window),
+            ("checks", checks),
+            ("summary", summary),
+        ]));
+    }
+    JsonValue::object(vec![
+        ("format", JsonValue::text(BATCH_FORMAT)),
+        ("repos", JsonValue::List(repo_values)),
+        (
+            "summary",
+            JsonValue::object(vec![
+                ("repos", JsonValue::Int(audits.len() as i64)),
+                ("required", JsonValue::Int(total_required)),
+                ("alive", JsonValue::Int(total_alive)),
+                ("paper", JsonValue::Int(total_paper)),
+            ]),
+        ),
+    ])
 }
 
 /// Escape one string the way the Python JSON encoder escapes
@@ -245,6 +337,73 @@ fn field_bytes(value: Option<&JsonValue>) -> Vec<u8> {
     }
 }
 
+fn format_producing_cell(check: &JsonValue) -> Vec<u8> {
+    if let Some(JsonValue::List(items)) = check.get("producers") {
+        if !items.is_empty() {
+            let mut joined: Vec<u8> = Vec::new();
+            for (index, producer) in items.iter().enumerate() {
+                if index > 0 {
+                    joined.extend_from_slice(b", ");
+                }
+                joined.extend_from_slice(&field_bytes(producer.get("workflow")));
+                joined.extend_from_slice(b" / ");
+                joined.extend_from_slice(&field_bytes(producer.get("job_name")));
+            }
+            return joined;
+        }
+    }
+    if let Some(JsonValue::List(notes)) = check.get("notes") {
+        for note in notes {
+            if let Some(text) = note.as_text() {
+                if let Some(rest) = text.strip_prefix(APP_PINNED_NOTE_PREFIX) {
+                    return format!("app (integration_id {rest}").into_bytes();
+                }
+                if text == NOTE_EXTERNAL_STATUS {
+                    return b"external check".to_vec();
+                }
+            }
+        }
+    }
+    b"none".to_vec()
+}
+
+fn format_check_columns(check: &JsonValue) -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
+    let context = field_bytes(check.get("context"));
+    let producing = format_producing_cell(check);
+    let last_ran = match check.get("last_run_date") {
+        Some(JsonValue::Text(text)) => text.clone().into_bytes(),
+        _ => b"never".to_vec(),
+    };
+    let status_text = check
+        .get("status")
+        .and_then(|value| value.as_text())
+        .unwrap_or("");
+    let mut status = status_word(status_text).to_string().into_bytes();
+    if let Some(JsonValue::List(notes)) = check.get("notes") {
+        if !notes.is_empty() {
+            let words: Vec<&str> = notes.iter().filter_map(|note| note.as_text()).collect();
+            let mut widened = status;
+            widened.extend_from_slice(b" (");
+            widened.extend_from_slice(words.join(", ").as_bytes());
+            widened.push(b')');
+            status = widened;
+        }
+    }
+    (context, producing, status, last_ran)
+}
+
+fn join_markdown_lines(lines: Vec<Vec<u8>>) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        if index > 0 {
+            out.push(b'\n');
+        }
+        out.extend_from_slice(line);
+    }
+    out.push(b'\n');
+    out
+}
+
 /// The markdown rendering of the report, as bytes, because a
 /// field in point form can carry a byte no string holds.
 pub fn render_markdown(report: &JsonValue) -> Vec<u8> {
@@ -276,42 +435,7 @@ pub fn render_markdown(report: &JsonValue) -> Vec<u8> {
     lines.push(b"| --- | --- | --- | --- |".to_vec());
     if let Some(JsonValue::List(checks)) = report.get("checks") {
         for check in checks {
-            let context = field_bytes(check.get("context"));
-            let producers = check.get("producers");
-            let producing = match producers {
-                Some(JsonValue::List(items)) if !items.is_empty() => {
-                    let mut joined: Vec<u8> = Vec::new();
-                    for (index, producer) in items.iter().enumerate() {
-                        if index > 0 {
-                            joined.extend_from_slice(b", ");
-                        }
-                        joined.extend_from_slice(&field_bytes(producer.get("workflow")));
-                        joined.extend_from_slice(b" / ");
-                        joined.extend_from_slice(&field_bytes(producer.get("job_name")));
-                    }
-                    joined
-                }
-                _ => b"none".to_vec(),
-            };
-            let last_ran = match check.get("last_run_date") {
-                Some(JsonValue::Text(text)) => text.clone().into_bytes(),
-                _ => b"never".to_vec(),
-            };
-            let status_text = check
-                .get("status")
-                .and_then(|value| value.as_text())
-                .unwrap_or("");
-            let mut status = status_word(status_text).to_string().into_bytes();
-            if let Some(JsonValue::List(notes)) = check.get("notes") {
-                if !notes.is_empty() {
-                    let words: Vec<&str> = notes.iter().filter_map(|note| note.as_text()).collect();
-                    let mut widened = status;
-                    widened.extend_from_slice(b" (");
-                    widened.extend_from_slice(words.join(", ").as_bytes());
-                    widened.push(b')');
-                    status = widened;
-                }
-            }
+            let (context, producing, status, last_ran) = format_check_columns(check);
             let mut line = b"| ".to_vec();
             line.extend_from_slice(&context);
             line.extend_from_slice(b" | ");
@@ -324,13 +448,49 @@ pub fn render_markdown(report: &JsonValue) -> Vec<u8> {
             lines.push(line);
         }
     }
-    let mut out: Vec<u8> = Vec::new();
-    for (index, line) in lines.iter().enumerate() {
-        if index > 0 {
-            out.push(b'\n');
+    join_markdown_lines(lines)
+}
+
+/// Render a `stillgate-batch-report/1` JSON object as a labeled Markdown
+/// table naming every check alongside its repository and branch.
+pub fn render_batch_markdown(batch: &JsonValue) -> Vec<u8> {
+    let repos_count = summary_i64(batch, "repos");
+    let required = summary_i64(batch, "required");
+    let alive = summary_i64(batch, "alive");
+    let paper = summary_i64(batch, "paper");
+    let mut lines: Vec<Vec<u8>> = vec![
+        b"# stillgate batch report".to_vec(),
+        Vec::new(),
+        format!("Repos {repos_count}. Required {required}, alive {alive}, paper {paper}.")
+            .into_bytes(),
+        Vec::new(),
+        b"| Repo | Branch | Required check | Producing job | Status | Last ran |".to_vec(),
+        b"| --- | --- | --- | --- | --- | --- |".to_vec(),
+    ];
+    if let Some(JsonValue::List(repos)) = batch.get("repos") {
+        for repo_entry in repos {
+            let repo_name = field_bytes(repo_entry.get("repo"));
+            let branch = field_bytes(repo_entry.get("branch"));
+            if let Some(JsonValue::List(checks)) = repo_entry.get("checks") {
+                for check in checks {
+                    let (context, producing, status, last_ran) = format_check_columns(check);
+                    let mut line = b"| ".to_vec();
+                    line.extend_from_slice(&repo_name);
+                    line.extend_from_slice(b" | ");
+                    line.extend_from_slice(&branch);
+                    line.extend_from_slice(b" | ");
+                    line.extend_from_slice(&context);
+                    line.extend_from_slice(b" | ");
+                    line.extend_from_slice(&producing);
+                    line.extend_from_slice(b" | ");
+                    line.extend_from_slice(&status);
+                    line.extend_from_slice(b" | ");
+                    line.extend_from_slice(&last_ran);
+                    line.extend_from_slice(b" |");
+                    lines.push(line);
+                }
+            }
         }
-        out.extend_from_slice(line);
     }
-    out.push(b'\n');
-    out
+    join_markdown_lines(lines)
 }
